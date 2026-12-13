@@ -1,0 +1,74 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Generated firmware & FPGA build outputs (do not commit transient binaries)
+*.bin
+*.hex
+*.mem
+*.coe
+*.mif
+*.lst
+*.elf
+*.o
+*.a
+*.map
+*.vcd
+*.fst
+*.ghw
+generated/
+
+# Gowin EDA / Tang Primer 25K / FPGA synthesis & PnR artifacts
+impl/
+*.fs
+*.bin.gz
+*.gprj.user
+*.gpa
+*.rpt.html
+*.timing.rpt
+*.power.rpt
+*.pin.rpt
+
+# Verilator / Icarus / Yosys / nextpnr transient simulation outputs
+obj_dir/
+*.vvp
+*.lxt
+*.lxt2
+*.json.tmp
+*.asc
+*.bit
+
+# OS & Editor clutter
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+*.sublime-*
+
+# Local credentials & user configuration
+.env
+.env.*
+*.pem
+*.key

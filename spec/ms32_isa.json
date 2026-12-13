@@ -1,0 +1,4727 @@
+{
+  "isa_name": "Manuscript-32",
+  "isa_short": "MS32",
+  "version": "1.0.0",
+  "word_width": 32,
+  "endianness": "little",
+  "instruction_alignment": 4,
+  "abi_stack_alignment": 16,
+  "isa_id_value": "0x4D530100",
+  "extensions": {
+    "I": {
+      "bit": 0,
+      "name": "Base Integer",
+      "mandatory": true,
+      "description": "32-bit integer arithmetic, logical, compare, load/store, branch, jump, and upper-immediate instructions"
+    },
+    "M": {
+      "bit": 1,
+      "name": "Integer Multiply and Divide",
+      "mandatory": true,
+      "description": "Signed and unsigned 32x32->64 multiplication and deterministic 32-bit division/remainder"
+    },
+    "A": {
+      "bit": 2,
+      "name": "Atomics",
+      "mandatory": true,
+      "description": "Load-Reserved/Store-Conditional (LR.W/SC.W) and Atomic Memory Operations (AMO*) with aq/rl ordering"
+    },
+    "B": {
+      "bit": 3,
+      "name": "Bit Manipulation",
+      "mandatory": true,
+      "description": "Single-cycle CLZ/CTZ/POPCNT, endian/bit reverse, rotate, min/max, single-bit ops, and bitfield extract"
+    },
+    "Zfx": {
+      "bit": 4,
+      "name": "Embedded DSP and Saturating Fixed-Point",
+      "mandatory": true,
+      "description": "Saturating arithmetic, Q15/Q31 fractional multiplies, packed dual-16 SIMD, and 64-bit DSP accumulator"
+    },
+    "SYS": {
+      "bit": 5,
+      "name": "Privileged, Trap, CSR, and MPU Control",
+      "mandatory": true,
+      "description": "Dual-mode privilege (Kernel/User), CSR access, hardware MPU synchronization, fences, WFI, SYSCALL, and ERET"
+    },
+    "F": {
+      "bit": 6,
+      "name": "Single-Precision IEEE-754 Floating-Point (Optional)",
+      "mandatory": false,
+      "description": "32x32-bit floating-point registers (f0-f31) and IEEE-754 single-precision arithmetic"
+    }
+  },
+  "memory_map": {
+    "BOOT_ROM": {
+      "base": "0x00000000",
+      "size": "0x00010000",
+      "description": "64 KB Reset Boot ROM window (reset PC = 0x00000000)"
+    },
+    "ITCM_SRAM": {
+      "base": "0x10000000",
+      "size": "0x00020000",
+      "description": "Up to 128 KB On-Chip FPGA B-SRAM (ITCM/DTCM; 96-112 KB typical on Gowin GW5A-LV25)"
+    },
+    "EXT_SDRAM": {
+      "base": "0x20000000",
+      "size": "0x04000000",
+      "description": "64 MB External Memory window (Tang Primer 25K 40-pin SDRAM module or board PSRAM/DDR)"
+    },
+    "XIP_FLASH": {
+      "base": "0x30000000",
+      "size": "0x00800000",
+      "description": "8 MB Memory-Mapped SPI NOR Flash window"
+    },
+    "MMIO_BASE": {
+      "base": "0xF0000000",
+      "size": "0x10000000",
+      "description": "Uncached Peripheral MMIO window (UART0 @ 0xF0000000, GPIO @ 0xF0001000, SPI @ 0xF0002000, HIL-Link @ 0xF0008000)"
+    }
+  },
+  "uart_mmio_offsets": {
+    "TX_DATA": "0xF0000000",
+    "RX_DATA": "0xF0000004",
+    "STATUS": "0xF0000008",
+    "BAUD_DIV": "0xF000000C",
+    "SIM_EXIT": "0xF0000FFC"
+  },
+  "peripheral_mmio": {
+    "UART0": {
+      "base": "0xF0000000",
+      "size": "0x00001000",
+      "irq": 2,
+      "registers": {
+        "TX_DATA": "0x00",
+        "RX_DATA": "0x04",
+        "STATUS": "0x08",
+        "BAUD_DIV": "0x0C",
+        "IRQ_CTRL": "0x10"
+      },
+      "bitfields": {
+        "TX_DATA": "[7:0] Write byte to TX FIFO (16-deep)",
+        "RX_DATA": "[7:0] Read oldest byte from RX FIFO (pops entry)",
+        "STATUS": "[0]=TX_READY (FIFO not full), [1]=RX_VALID (FIFO non-empty), [2]=TX_IDLE, [3]=RX_OVERRUN (W1C)",
+        "BAUD_DIV": "[15:0] Clock divider (clk_hz / baud_rate, e.g. 434 @ 50 MHz for 115200 baud)",
+        "IRQ_CTRL": "[0]=RX_IRQ_EN, [1]=TX_EMPTY_IRQ_EN"
+      }
+    },
+    "GPIO": {
+      "base": "0xF0001000",
+      "size": "0x00001000",
+      "irq": 3,
+      "registers": {
+        "DATA_IN": "0x00",
+        "DATA_OUT": "0x04",
+        "DIR": "0x08",
+        "IRQ_RISE": "0x0C",
+        "IRQ_PEND": "0x10"
+      },
+      "bitfields": {
+        "DATA_IN": "[31:0] Synchronized external GPIO & Tang Primer user button inputs",
+        "DATA_OUT": "[31:0] Output pin drive latches",
+        "DIR": "[31:0] Pin direction (1=output, 0=input)",
+        "IRQ_RISE": "[31:0] Rising-edge interrupt enable mask",
+        "IRQ_PEND": "[31:0] Edge-triggered GPIO IRQ status (W1C)"
+      }
+    },
+    "SPI0": {
+      "base": "0xF0002000",
+      "size": "0x00001000",
+      "irq": 4,
+      "registers": {
+        "CTRL": "0x00",
+        "STATUS": "0x04",
+        "TX_DATA": "0x08",
+        "RX_DATA": "0x0C",
+        "CLK_DIV": "0x10",
+        "CS_MASK": "0x14"
+      },
+      "bitfields": {
+        "CTRL": "[0]=ENABLE, [1]=CPOL, [2]=CPHA, [3]=AUTO_CS, [8]=XIP_MODE",
+        "STATUS": "[0]=BUSY, [1]=TX_EMPTY, [2]=RX_VALID",
+        "TX_DATA": "[7:0] Outbound SPI MOSI byte",
+        "RX_DATA": "[7:0] Captured SPI MISO byte",
+        "CLK_DIV": "[15:0] SCLK divider = sys_clk / (2*(div+1))",
+        "CS_MASK": "[3:0] Active-low chip-select lines (CS0 = 8 MB SPI NOR Flash)"
+      }
+    },
+    "I2C0": {
+      "base": "0xF0003000",
+      "size": "0x00001000",
+      "irq": 5,
+      "registers": {
+        "CTRL": "0x00",
+        "STATUS": "0x04",
+        "DATA": "0x08",
+        "CLK_DIV": "0x0C"
+      }
+    },
+    "DMA0": {
+      "base": "0xF0004000",
+      "size": "0x00001000",
+      "irq": 6,
+      "registers": {
+        "SRC": "0x00",
+        "DST": "0x04",
+        "LEN": "0x08",
+        "CTRL": "0x0C",
+        "STATUS": "0x10"
+      }
+    },
+    "HIL_LINK": {
+      "base": "0xF0008000",
+      "size": "0x00001000",
+      "irq": 7,
+      "registers": {
+        "TX_DATA": "0x00",
+        "RX_DATA": "0x04",
+        "STATUS": "0x08",
+        "CTRL": "0x0C",
+        "SEQ_NUM": "0x10"
+      },
+      "bitfields": {
+        "TX_DATA": "[31:0] Push 32-bit word into PMOD HIL outbound FIFO (asserts peer IRQ7)",
+        "RX_DATA": "[31:0] Pop 32-bit word from PMOD HIL inbound FIFO",
+        "STATUS": "[0]=TX_READY, [1]=RX_VALID, [2]=PEER_LINK_UP, [7:4]=RX_FIFO_COUNT",
+        "CTRL": "[0]=LOOPBACK_EN, [1]=RX_IRQ_EN, [3:2]=PMOD_WIDTH(0=4b,1=8b)",
+        "SEQ_NUM": "[31:0] Hardware monotonic packet sequence counter"
+      }
+    },
+    "SYSCTRL": {
+      "base": "0xF000F000",
+      "size": "0x00001000",
+      "irq": null,
+      "registers": {
+        "BOARD_ID": "0x00",
+        "CLK_FREQ_HZ": "0x04",
+        "RESET_CAUSE": "0x08",
+        "SOFT_RESET": "0x0C",
+        "SIM_EXIT": "0xF0000FFC"
+      }
+    }
+  },
+  "registers": [
+    {
+      "index": 0,
+      "name": "r0",
+      "abi": "zero",
+      "saver": "constant",
+      "role": "Hardwired zero"
+    },
+    {
+      "index": 1,
+      "name": "r1",
+      "abi": "ra",
+      "saver": "caller",
+      "role": "Return address"
+    },
+    {
+      "index": 2,
+      "name": "r2",
+      "abi": "sp",
+      "saver": "callee",
+      "role": "Stack pointer (auto-banked USP/KSP on privilege trap)"
+    },
+    {
+      "index": 3,
+      "name": "r3",
+      "abi": "gp",
+      "saver": "global",
+      "role": "Global pointer"
+    },
+    {
+      "index": 4,
+      "name": "r4",
+      "abi": "tp",
+      "saver": "thread",
+      "role": "Thread / Plasma RTOS current TCB pointer"
+    },
+    {
+      "index": 5,
+      "name": "r5",
+      "abi": "t0",
+      "saver": "caller",
+      "role": "Temporary 0"
+    },
+    {
+      "index": 6,
+      "name": "r6",
+      "abi": "t1",
+      "saver": "caller",
+      "role": "Temporary 1"
+    },
+    {
+      "index": 7,
+      "name": "r7",
+      "abi": "t2",
+      "saver": "caller",
+      "role": "Temporary 2"
+    },
+    {
+      "index": 8,
+      "name": "r8",
+      "abi": "fp",
+      "aliases": [
+        "s0"
+      ],
+      "saver": "callee",
+      "role": "Frame pointer / Saved register 0"
+    },
+    {
+      "index": 9,
+      "name": "r9",
+      "abi": "s1",
+      "saver": "callee",
+      "role": "Saved register 1"
+    },
+    {
+      "index": 10,
+      "name": "r10",
+      "abi": "a0",
+      "saver": "caller",
+      "role": "Argument 0 / Return value 0"
+    },
+    {
+      "index": 11,
+      "name": "r11",
+      "abi": "a1",
+      "saver": "caller",
+      "role": "Argument 1 / Return value 1"
+    },
+    {
+      "index": 12,
+      "name": "r12",
+      "abi": "a2",
+      "saver": "caller",
+      "role": "Argument 2"
+    },
+    {
+      "index": 13,
+      "name": "r13",
+      "abi": "a3",
+      "saver": "caller",
+      "role": "Argument 3"
+    },
+    {
+      "index": 14,
+      "name": "r14",
+      "abi": "a4",
+      "saver": "caller",
+      "role": "Argument 4"
+    },
+    {
+      "index": 15,
+      "name": "r15",
+      "abi": "a5",
+      "saver": "caller",
+      "role": "Argument 5"
+    },
+    {
+      "index": 16,
+      "name": "r16",
+      "abi": "s2",
+      "saver": "callee",
+      "role": "Saved register 2"
+    },
+    {
+      "index": 17,
+      "name": "r17",
+      "abi": "s3",
+      "saver": "callee",
+      "role": "Saved register 3"
+    },
+    {
+      "index": 18,
+      "name": "r18",
+      "abi": "s4",
+      "saver": "callee",
+      "role": "Saved register 4"
+    },
+    {
+      "index": 19,
+      "name": "r19",
+      "abi": "s5",
+      "saver": "callee",
+      "role": "Saved register 5"
+    },
+    {
+      "index": 20,
+      "name": "r20",
+      "abi": "s6",
+      "saver": "callee",
+      "role": "Saved register 6"
+    },
+    {
+      "index": 21,
+      "name": "r21",
+      "abi": "s7",
+      "saver": "callee",
+      "role": "Saved register 7"
+    },
+    {
+      "index": 22,
+      "name": "r22",
+      "abi": "s8",
+      "saver": "callee",
+      "role": "Saved register 8"
+    },
+    {
+      "index": 23,
+      "name": "r23",
+      "abi": "s9",
+      "saver": "callee",
+      "role": "Saved register 9"
+    },
+    {
+      "index": 24,
+      "name": "r24",
+      "abi": "t3",
+      "saver": "caller",
+      "role": "Temporary 3"
+    },
+    {
+      "index": 25,
+      "name": "r25",
+      "abi": "t4",
+      "saver": "caller",
+      "role": "Temporary 4"
+    },
+    {
+      "index": 26,
+      "name": "r26",
+      "abi": "t5",
+      "saver": "caller",
+      "role": "Temporary 5"
+    },
+    {
+      "index": 27,
+      "name": "r27",
+      "abi": "t6",
+      "saver": "caller",
+      "role": "Temporary 6"
+    },
+    {
+      "index": 28,
+      "name": "r28",
+      "abi": "t7",
+      "saver": "caller",
+      "role": "Temporary 7"
+    },
+    {
+      "index": 29,
+      "name": "r29",
+      "abi": "t8",
+      "saver": "caller",
+      "role": "Temporary 8"
+    },
+    {
+      "index": 30,
+      "name": "r30",
+      "abi": "s10",
+      "saver": "callee",
+      "role": "Saved register 10"
+    },
+    {
+      "index": 31,
+      "name": "r31",
+      "abi": "t9",
+      "aliases": [
+        "ip"
+      ],
+      "saver": "caller",
+      "role": "Intra-procedure scratch / Temporary 9"
+    }
+  ],
+  "fp_registers": [
+    {
+      "index": 0,
+      "name": "f0",
+      "abi": "ft0",
+      "saver": "caller"
+    },
+    {
+      "index": 1,
+      "name": "f1",
+      "abi": "ft1",
+      "saver": "caller"
+    },
+    {
+      "index": 2,
+      "name": "f2",
+      "abi": "ft2",
+      "saver": "caller"
+    },
+    {
+      "index": 3,
+      "name": "f3",
+      "abi": "ft3",
+      "saver": "caller"
+    },
+    {
+      "index": 4,
+      "name": "f4",
+      "abi": "ft4",
+      "saver": "caller"
+    },
+    {
+      "index": 5,
+      "name": "f5",
+      "abi": "ft5",
+      "saver": "caller"
+    },
+    {
+      "index": 6,
+      "name": "f6",
+      "abi": "ft6",
+      "saver": "caller"
+    },
+    {
+      "index": 7,
+      "name": "f7",
+      "abi": "ft7",
+      "saver": "caller"
+    },
+    {
+      "index": 8,
+      "name": "f8",
+      "abi": "fs0",
+      "saver": "callee"
+    },
+    {
+      "index": 9,
+      "name": "f9",
+      "abi": "fs1",
+      "saver": "callee"
+    },
+    {
+      "index": 10,
+      "name": "f10",
+      "abi": "fa0",
+      "saver": "caller"
+    },
+    {
+      "index": 11,
+      "name": "f11",
+      "abi": "fa1",
+      "saver": "caller"
+    },
+    {
+      "index": 12,
+      "name": "f12",
+      "abi": "fa2",
+      "saver": "caller"
+    },
+    {
+      "index": 13,
+      "name": "f13",
+      "abi": "fa3",
+      "saver": "caller"
+    },
+    {
+      "index": 14,
+      "name": "f14",
+      "abi": "fa4",
+      "saver": "caller"
+    },
+    {
+      "index": 15,
+      "name": "f15",
+      "abi": "fa5",
+      "saver": "caller"
+    },
+    {
+      "index": 16,
+      "name": "f16",
+      "abi": "fs2",
+      "saver": "callee"
+    },
+    {
+      "index": 17,
+      "name": "f17",
+      "abi": "fs3",
+      "saver": "callee"
+    },
+    {
+      "index": 18,
+      "name": "f18",
+      "abi": "fs4",
+      "saver": "callee"
+    },
+    {
+      "index": 19,
+      "name": "f19",
+      "abi": "fs5",
+      "saver": "callee"
+    },
+    {
+      "index": 20,
+      "name": "f20",
+      "abi": "fs6",
+      "saver": "callee"
+    },
+    {
+      "index": 21,
+      "name": "f21",
+      "abi": "fs7",
+      "saver": "callee"
+    },
+    {
+      "index": 22,
+      "name": "f22",
+      "abi": "fs8",
+      "saver": "callee"
+    },
+    {
+      "index": 23,
+      "name": "f23",
+      "abi": "fs9",
+      "saver": "callee"
+    },
+    {
+      "index": 24,
+      "name": "f24",
+      "abi": "fs10",
+      "saver": "callee"
+    },
+    {
+      "index": 25,
+      "name": "f25",
+      "abi": "fs11",
+      "saver": "callee"
+    },
+    {
+      "index": 26,
+      "name": "f26",
+      "abi": "ft8",
+      "saver": "caller"
+    },
+    {
+      "index": 27,
+      "name": "f27",
+      "abi": "ft9",
+      "saver": "caller"
+    },
+    {
+      "index": 28,
+      "name": "f28",
+      "abi": "ft10",
+      "saver": "caller"
+    },
+    {
+      "index": 29,
+      "name": "f29",
+      "abi": "ft11",
+      "saver": "caller"
+    },
+    {
+      "index": 30,
+      "name": "f30",
+      "abi": "ft12",
+      "saver": "caller"
+    },
+    {
+      "index": 31,
+      "name": "f31",
+      "abi": "ft13",
+      "saver": "caller"
+    }
+  ],
+  "exceptions": [
+    {
+      "code": 0,
+      "name": "EXC_INSTR_MISALIGN",
+      "description": "Instruction fetch address misaligned (PC[1:0] != 0)"
+    },
+    {
+      "code": 1,
+      "name": "EXC_INSTR_FAULT",
+      "description": "Instruction fetch bus or MPU execute violation"
+    },
+    {
+      "code": 2,
+      "name": "EXC_ILLEGAL_INSTR",
+      "description": "Illegal, reserved, or unimplemented instruction (including 0x00000000 and 0xFFFFFFFF)"
+    },
+    {
+      "code": 3,
+      "name": "EXC_BREAKPOINT",
+      "description": "Software BREAK instruction or hardware debug breakpoint"
+    },
+    {
+      "code": 4,
+      "name": "EXC_LOAD_MISALIGN",
+      "description": "Load address misaligned for LH/LHU/LW/LR/AMO"
+    },
+    {
+      "code": 5,
+      "name": "EXC_LOAD_FAULT",
+      "description": "Load bus error or MPU read violation"
+    },
+    {
+      "code": 6,
+      "name": "EXC_STORE_MISALIGN",
+      "description": "Store address misaligned for SH/SW/SC/AMO"
+    },
+    {
+      "code": 7,
+      "name": "EXC_STORE_FAULT",
+      "description": "Store bus error or MPU write violation"
+    },
+    {
+      "code": 8,
+      "name": "EXC_SYSCALL",
+      "description": "SYSCALL trap from User or Kernel mode"
+    },
+    {
+      "code": 9,
+      "name": "EXC_PRIV_VIOLATION",
+      "description": "Privileged instruction or Kernel CSR accessed from User mode"
+    },
+    {
+      "code": 10,
+      "name": "EXC_MPU_FAULT",
+      "description": "Explicit Hardware MPU region permission violation (ETVAL=fault VA, MPU_CFG records type)"
+    },
+    {
+      "code": 11,
+      "name": "EXC_BUS_TIMEOUT",
+      "description": "SoC peripheral or external SDRAM interconnect timeout"
+    }
+  ],
+  "interrupts": [
+    {
+      "id": 0,
+      "name": "IRQ_TIMER",
+      "description": "Deterministic 64-bit TIMECMP RTOS tick / tickless wakeup interrupt"
+    },
+    {
+      "id": 1,
+      "name": "IRQ_SW",
+      "description": "Software / deferred RTOS context-switch interrupt (writable via IRQ_PEND[1])"
+    },
+    {
+      "id": 2,
+      "name": "IRQ_UART0",
+      "description": "Primary console UART0 TX/RX interrupt"
+    },
+    {
+      "id": 3,
+      "name": "IRQ_GPIO",
+      "description": "Dock buttons and GPIO pin-change interrupt"
+    },
+    {
+      "id": 4,
+      "name": "IRQ_SPI0",
+      "description": "SPI controller / Flash DMA interrupt"
+    },
+    {
+      "id": 5,
+      "name": "IRQ_I2C0",
+      "description": "I2C peripheral interrupt"
+    },
+    {
+      "id": 6,
+      "name": "IRQ_DMA0",
+      "description": "DMA transfer complete / fault interrupt"
+    },
+    {
+      "id": 7,
+      "name": "IRQ_HIL_LINK",
+      "description": "Dual-board Tang Primer 25K PMOD interconnect interrupt"
+    },
+    {
+      "id": 8,
+      "name": "IRQ_EXT_BASE",
+      "description": "External SoC peripheral interrupts IRQ 8..31"
+    }
+  ],
+  "csrs": [
+    {
+      "addr": "0x000",
+      "name": "isa_id",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Architecture ID and major/minor spec version (0x4D530100)"
+    },
+    {
+      "addr": "0x001",
+      "name": "ext_mask",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Implemented ISA extension bitmask (I,M,A,B,Zfx,SYS,F)"
+    },
+    {
+      "addr": "0x002",
+      "name": "impl_id",
+      "access": "RO",
+      "privilege": "U",
+      "description": "SoC / Microarchitecture implementation ID (Nucleus assigns ID/rev)"
+    },
+    {
+      "addr": "0x003",
+      "name": "hart_id",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Hardware core / thread index (0 for primary core)"
+    },
+    {
+      "addr": "0x010",
+      "name": "psw",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Processor Status Word: [0]=PRIV, [1]=IE, [2]=FPU_EN, [3]=MPU_EN, [4]=AUTO_SP, [5]=KMPU_EN, [11:8]=PRIO_THRESH"
+    },
+    {
+      "addr": "0x011",
+      "name": "epsw",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Saved PSW captured on trap entry and restored by ERET"
+    },
+    {
+      "addr": "0x012",
+      "name": "epc",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Exception Program Counter"
+    },
+    {
+      "addr": "0x013",
+      "name": "ecause",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Trap Cause: [31]=1 for IRQ else 0; [15:0]=exception/IRQ ID"
+    },
+    {
+      "addr": "0x014",
+      "name": "etval",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Trap Value: faulting address, opcode, or SYSCALL/BREAK imm16"
+    },
+    {
+      "addr": "0x015",
+      "name": "vtbase",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Vector Table Base: [31:2] base addr, [1:0] mode (0=direct, 1=jump-slot vectored)"
+    },
+    {
+      "addr": "0x016",
+      "name": "ksp",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Kernel Stack Pointer (auto-swapped with r2/sp on User->Kernel trap when PSW.AUTO_SP=1)"
+    },
+    {
+      "addr": "0x017",
+      "name": "usp",
+      "access": "RW",
+      "privilege": "K",
+      "description": "User Stack Pointer (auto-saved from r2/sp on User->Kernel trap and restored on ERET)"
+    },
+    {
+      "addr": "0x018",
+      "name": "kscratch0",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Kernel scratch register 0"
+    },
+    {
+      "addr": "0x019",
+      "name": "kscratch1",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Kernel scratch register 1"
+    },
+    {
+      "addr": "0x01A",
+      "name": "kscratch2",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Kernel scratch register 2"
+    },
+    {
+      "addr": "0x01B",
+      "name": "kscratch3",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Kernel scratch register 3"
+    },
+    {
+      "addr": "0x030",
+      "name": "irq_en",
+      "access": "RW",
+      "privilege": "K",
+      "description": "32-bit interrupt enable bitmask (IRQ0..IRQ31)"
+    },
+    {
+      "addr": "0x031",
+      "name": "irq_pend",
+      "access": "RW",
+      "privilege": "K",
+      "description": "32-bit interrupt pending status (bit 1 SW_IRQ writable for RTOS yield)"
+    },
+    {
+      "addr": "0x032",
+      "name": "irq_prio0",
+      "access": "RW",
+      "privilege": "K",
+      "description": "4-bit priorities for IRQ0..IRQ7 (nibble i = IRQ i)"
+    },
+    {
+      "addr": "0x033",
+      "name": "irq_prio1",
+      "access": "RW",
+      "privilege": "K",
+      "description": "4-bit priorities for IRQ8..IRQ15"
+    },
+    {
+      "addr": "0x034",
+      "name": "irq_prio2",
+      "access": "RW",
+      "privilege": "K",
+      "description": "4-bit priorities for IRQ16..IRQ23"
+    },
+    {
+      "addr": "0x035",
+      "name": "irq_prio3",
+      "access": "RW",
+      "privilege": "K",
+      "description": "4-bit priorities for IRQ24..IRQ31"
+    },
+    {
+      "addr": "0x03A",
+      "name": "irq_ack",
+      "access": "RO",
+      "privilege": "K",
+      "description": "Highest pending enabled IRQ ID (0xFFFFFFFF if none)"
+    },
+    {
+      "addr": "0x050",
+      "name": "cycle",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Lower 32 bits of 64-bit hardware cycle counter"
+    },
+    {
+      "addr": "0x051",
+      "name": "cycleh",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Upper 32 bits of 64-bit hardware cycle counter"
+    },
+    {
+      "addr": "0x052",
+      "name": "time",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Lower 32 bits of monotonic deterministic timer"
+    },
+    {
+      "addr": "0x053",
+      "name": "timeh",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Upper 32 bits of monotonic deterministic timer"
+    },
+    {
+      "addr": "0x054",
+      "name": "timecmp",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Lower 32 bits of timer compare (fires IRQ0 when TIME >= TIMECMP)"
+    },
+    {
+      "addr": "0x055",
+      "name": "timecmph",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Upper 32 bits of timer compare"
+    },
+    {
+      "addr": "0x056",
+      "name": "instret",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Lower 32 bits of retired instructions counter"
+    },
+    {
+      "addr": "0x057",
+      "name": "instreth",
+      "access": "RO",
+      "privilege": "U",
+      "description": "Upper 32 bits of retired instructions counter"
+    },
+    {
+      "addr": "0x080",
+      "name": "mpu_cfg",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Global Config: [3:0]=num_regions(8), [7:4]=fault_kind, [11:8]=fault_region, [16]=bg_kern_rwx"
+    },
+    {
+      "addr": "0x081",
+      "name": "mpu_base0",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 0 Base[31:8] and Attrs[7:0] (EN,R,W,X,USER,CACHE,LOCK)"
+    },
+    {
+      "addr": "0x082",
+      "name": "mpu_base1",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 1 Base and Attrs"
+    },
+    {
+      "addr": "0x083",
+      "name": "mpu_base2",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 2 Base and Attrs"
+    },
+    {
+      "addr": "0x084",
+      "name": "mpu_base3",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 3 Base and Attrs"
+    },
+    {
+      "addr": "0x085",
+      "name": "mpu_base4",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 4 Base and Attrs"
+    },
+    {
+      "addr": "0x086",
+      "name": "mpu_base5",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 5 Base and Attrs"
+    },
+    {
+      "addr": "0x087",
+      "name": "mpu_base6",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 6 Base and Attrs"
+    },
+    {
+      "addr": "0x088",
+      "name": "mpu_base7",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 7 Base and Attrs"
+    },
+    {
+      "addr": "0x091",
+      "name": "mpu_limit0",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 0 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x092",
+      "name": "mpu_limit1",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 1 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x093",
+      "name": "mpu_limit2",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 2 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x094",
+      "name": "mpu_limit3",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 3 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x095",
+      "name": "mpu_limit4",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 4 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x096",
+      "name": "mpu_limit5",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 5 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x097",
+      "name": "mpu_limit6",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 6 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x098",
+      "name": "mpu_limit7",
+      "access": "RW",
+      "privilege": "K",
+      "description": "MPU Region 7 Inclusive Upper Page Limit[31:8]"
+    },
+    {
+      "addr": "0x0A0",
+      "name": "acc_lo",
+      "access": "RW",
+      "privilege": "U",
+      "description": "DSP 64-bit accumulator low 32 bits"
+    },
+    {
+      "addr": "0x0A1",
+      "name": "acc_hi",
+      "access": "RW",
+      "privilege": "U",
+      "description": "DSP 64-bit accumulator high 32 bits"
+    },
+    {
+      "addr": "0x0A2",
+      "name": "fcsr",
+      "access": "RW",
+      "privilege": "U",
+      "description": "IEEE-754 FPU control and sticky status ([7:5]=rm, [4:0]=fflags)"
+    },
+    {
+      "addr": "0x7A0",
+      "name": "tselect",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Hardware debug trigger selector (0..3)"
+    },
+    {
+      "addr": "0x7A1",
+      "name": "tdata1",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Hardware debug trigger control: [31:28]=type(2=mcontrol), [2]=exec, [1]=store, [0]=load, [12]=action(0=bp,1=debug)"
+    },
+    {
+      "addr": "0x7A2",
+      "name": "tdata2",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Hardware debug trigger match address"
+    },
+    {
+      "addr": "0x7A3",
+      "name": "tdata3",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Hardware debug trigger auxiliary mask/info"
+    },
+    {
+      "addr": "0x7B0",
+      "name": "dcsr",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Hardware debug control/status ([2]=STEP, [8:6]=CAUSE, [15]=EBREAKK, [12]=EBREAKU)"
+    },
+    {
+      "addr": "0x7B1",
+      "name": "dpc",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Debug Program Counter"
+    },
+    {
+      "addr": "0x7B2",
+      "name": "dscratch",
+      "access": "RW",
+      "privilege": "K",
+      "description": "Debug scratch register"
+    }
+  ],
+  "csr_fields": {
+    "psw": [
+      {
+        "bits": "0",
+        "name": "PRIV",
+        "reset": "1",
+        "rw": "RW",
+        "description": "Current privilege mode (1=Kernel, 0=User)"
+      },
+      {
+        "bits": "1",
+        "name": "IE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Global Interrupt Enable"
+      },
+      {
+        "bits": "2",
+        "name": "FPU_EN",
+        "reset": "1/0",
+        "rw": "RW",
+        "description": "Enable F extension instructions (0 traps FPU ops as EXC_ILLEGAL_INSTR for lazy context switch)"
+      },
+      {
+        "bits": "3",
+        "name": "MPU_EN",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Enable Hardware MPU enforcement when PRIV=0"
+      },
+      {
+        "bits": "4",
+        "name": "AUTO_SP",
+        "reset": "1",
+        "rw": "RW",
+        "description": "Automatically swap r2/sp between USP and KSP across User<->Kernel transitions"
+      },
+      {
+        "bits": "5",
+        "name": "KMPU_EN",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Enable Hardware MPU enforcement in Kernel mode (PRIV=1)"
+      },
+      {
+        "bits": "11:8",
+        "name": "PRIO_THRESH",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Minimum priority threshold (interrupts trigger only if prio > PRIO_THRESH)"
+      }
+    ],
+    "vtbase": [
+      {
+        "bits": "1:0",
+        "name": "MODE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "0=Direct handler at BASE; 1=Vectored jump slots (Sync at BASE, IRQ i at BASE + (16+i)*4)"
+      },
+      {
+        "bits": "31:2",
+        "name": "BASE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "4-byte aligned trap vector base address"
+      }
+    ],
+    "mpu_cfg": [
+      {
+        "bits": "3:0",
+        "name": "NUM_REGIONS",
+        "reset": "8",
+        "rw": "RO",
+        "description": "Number of implemented hardware MPU regions (8)"
+      },
+      {
+        "bits": "7:4",
+        "name": "FAULT_KIND",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Last MPU fault access type (1=Read, 2=Write, 3=Execute)"
+      },
+      {
+        "bits": "11:8",
+        "name": "FAULT_REGION",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Matched MPU region index on fault (0..7) or 0xF if unmatched"
+      },
+      {
+        "bits": "16",
+        "name": "BG_KERN_RWX",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Allow background RWX for Kernel mode when KMPU_EN=1 and no region matches"
+      }
+    ],
+    "fcsr": [
+      {
+        "bits": "0",
+        "name": "NX",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Inexact sticky flag"
+      },
+      {
+        "bits": "1",
+        "name": "UF",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Underflow sticky flag"
+      },
+      {
+        "bits": "2",
+        "name": "OF",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Overflow sticky flag"
+      },
+      {
+        "bits": "3",
+        "name": "DZ",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Divide by zero sticky flag"
+      },
+      {
+        "bits": "4",
+        "name": "NV",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Invalid operation sticky flag"
+      },
+      {
+        "bits": "7:5",
+        "name": "RM",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Rounding mode (0=RNE, 1=RTZ, 2=RDN, 3=RUP, 4=RMM)"
+      }
+    ],
+    "isa_id": [
+      {
+        "bits": "7:0",
+        "name": "PATCH",
+        "reset": "0",
+        "rw": "RO",
+        "description": "ISA patch revision (0x00)"
+      },
+      {
+        "bits": "15:8",
+        "name": "MAJOR_MINOR",
+        "reset": "0x01",
+        "rw": "RO",
+        "description": "ISA major/minor version (0x01 = v1.0)"
+      },
+      {
+        "bits": "31:16",
+        "name": "VENDOR_ARCH",
+        "reset": "0x4D53",
+        "rw": "RO",
+        "description": "ASCII architecture signature 'MS' (0x4D53)"
+      }
+    ],
+    "ext_mask": [
+      {
+        "bits": "0",
+        "name": "EXT_I",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Base 32-bit Integer ISA"
+      },
+      {
+        "bits": "1",
+        "name": "EXT_M",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Hardware Multiply/Divide"
+      },
+      {
+        "bits": "2",
+        "name": "EXT_A",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Atomics (LR/SC + AMO)"
+      },
+      {
+        "bits": "3",
+        "name": "EXT_B",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Bit Manipulation"
+      },
+      {
+        "bits": "4",
+        "name": "EXT_ZFX",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Embedded DSP & Saturating Fixed-Point"
+      },
+      {
+        "bits": "5",
+        "name": "EXT_SYS",
+        "reset": "1",
+        "rw": "RO",
+        "description": "Privileged Trap, CSR & Hardware MPU"
+      },
+      {
+        "bits": "6",
+        "name": "EXT_F",
+        "reset": "0/1",
+        "rw": "RO",
+        "description": "Optional IEEE-754 Single-Precision FPU"
+      }
+    ],
+    "ecause": [
+      {
+        "bits": "15:0",
+        "name": "CODE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Exception code (if bit 31==0) or IRQ line ID 0..31 (if bit 31==1)"
+      },
+      {
+        "bits": "30:16",
+        "name": "RESERVED",
+        "reset": "0",
+        "rw": "RO",
+        "description": "Reserved zero"
+      },
+      {
+        "bits": "31",
+        "name": "INTERRUPT",
+        "reset": "0",
+        "rw": "RW",
+        "description": "1 if trap caused by asynchronous interrupt, 0 if synchronous exception"
+      }
+    ],
+    "mpu_base_bits": [
+      {
+        "bits": "0",
+        "name": "EN",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Region enable (1=active)"
+      },
+      {
+        "bits": "1",
+        "name": "R",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Read permission"
+      },
+      {
+        "bits": "2",
+        "name": "W",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Write permission"
+      },
+      {
+        "bits": "3",
+        "name": "X",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Instruction execute permission"
+      },
+      {
+        "bits": "4",
+        "name": "USER",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Allow User mode (PRIV==0) access when matching"
+      },
+      {
+        "bits": "5",
+        "name": "CACHE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Region cacheable attribute for Nucleus L1 caches"
+      },
+      {
+        "bits": "6",
+        "name": "LOCK",
+        "reset": "0",
+        "rw": "RW1S",
+        "description": "Irreversible lock bit until reset (locks both BASEi and LIMITi)"
+      },
+      {
+        "bits": "31:8",
+        "name": "BASE_PAGE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "256-byte aligned inclusive start address bits [31:8]"
+      }
+    ],
+    "tdata1": [
+      {
+        "bits": "0",
+        "name": "LOAD",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Match data load addresses"
+      },
+      {
+        "bits": "1",
+        "name": "STORE",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Match data store addresses"
+      },
+      {
+        "bits": "2",
+        "name": "EXEC",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Match instruction fetch PC"
+      },
+      {
+        "bits": "12",
+        "name": "ACTION",
+        "reset": "0",
+        "rw": "RW",
+        "description": "0 = raise EXC_BREAKPOINT, 1 = enter Debug Halt mode"
+      },
+      {
+        "bits": "31:28",
+        "name": "TYPE",
+        "reset": "2",
+        "rw": "RW",
+        "description": "Trigger type (2 = address mcontrol comparator)"
+      }
+    ],
+    "dcsr": [
+      {
+        "bits": "2",
+        "name": "STEP",
+        "reset": "0",
+        "rw": "RW",
+        "description": "Single-step enable (halt after retiring 1 instruction)"
+      },
+      {
+        "bits": "8:6",
+        "name": "CAUSE",
+        "reset": "0",
+        "rw": "RO",
+        "description": "Debug entry cause (1=swbreak, 2=trigger, 3=haltreq, 4=step)"
+      },
+      {
+        "bits": "12",
+        "name": "EBREAKU",
+        "reset": "0",
+        "rw": "RW",
+        "description": "BREAK in User mode enters debug halt instead of trap"
+      },
+      {
+        "bits": "15",
+        "name": "EBREAKK",
+        "reset": "0",
+        "rw": "RW",
+        "description": "BREAK in Kernel mode enters debug halt instead of trap"
+      }
+    ]
+  },
+  "formats": {
+    "R": {
+      "description": "Register-register 32-bit operation",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "rs2": [
+          15,
+          11
+        ],
+        "funct11": [
+          10,
+          0
+        ]
+      }
+    },
+    "SH": {
+      "description": "Shift, single-bit immediate, and bitfield operation",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "imm5a": [
+          15,
+          11
+        ],
+        "imm5b": [
+          10,
+          6
+        ],
+        "funct6": [
+          5,
+          0
+        ]
+      }
+    },
+    "I": {
+      "description": "16-bit immediate ALU, Load, JALR, MOVHI",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "imm16": [
+          15,
+          0
+        ]
+      }
+    },
+    "S": {
+      "description": "Store with 16-bit signed byte offset split cleanly across [25:21] and [10:0]",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "imm16_hi": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "rs2": [
+          15,
+          11
+        ],
+        "imm16_lo": [
+          10,
+          0
+        ]
+      }
+    },
+    "B": {
+      "description": "Conditional branch with PC-relative 16-bit word-scaled offset (\u00b1128 KB)",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "imm16_hi": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "rs2": [
+          15,
+          11
+        ],
+        "imm16_lo": [
+          10,
+          0
+        ]
+      }
+    },
+    "U": {
+      "description": "20-bit upper immediate (LUI, AUIPC) with bit[20]=0",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "res0": [
+          20,
+          20
+        ],
+        "imm20": [
+          19,
+          0
+        ]
+      }
+    },
+    "J": {
+      "description": "Unconditional jump/link with PC-relative 21-bit word-scaled offset (\u00b14 MB)",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "imm21": [
+          20,
+          0
+        ]
+      }
+    },
+    "CSR": {
+      "description": "Control and Status Register atomic read-modify-write",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "rd": [
+          25,
+          21
+        ],
+        "rs1": [
+          20,
+          16
+        ],
+        "subop4": [
+          15,
+          12
+        ],
+        "csr12": [
+          11,
+          0
+        ]
+      }
+    },
+    "SYS": {
+      "description": "System and privileged execution control",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "zero10": [
+          25,
+          16
+        ],
+        "subop4": [
+          15,
+          12
+        ],
+        "imm12": [
+          11,
+          0
+        ]
+      }
+    },
+    "SYS_IMM": {
+      "description": "System trap with 16-bit immediate vector (SYSCALL, BREAK)",
+      "fields": {
+        "opcode": [
+          31,
+          26
+        ],
+        "zero10": [
+          25,
+          16
+        ],
+        "imm16": [
+          15,
+          0
+        ]
+      }
+    }
+  },
+  "instructions": [
+    {
+      "mnemonic": "add",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x000",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "add rd, rs1, rs2",
+      "summary": "rd = rs1 + rs2 (wrapping 32-bit)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1] + GPR[rs2]); PC <- PC + 4",
+      "traps": [],
+      "example": "add t0, a0, a1"
+    },
+    {
+      "mnemonic": "sub",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x001",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sub rd, rs1, rs2",
+      "summary": "rd = rs1 - rs2 (wrapping 32-bit)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1] - GPR[rs2]); PC <- PC + 4",
+      "traps": [],
+      "example": "sub t0, a0, a1"
+    },
+    {
+      "mnemonic": "and",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x002",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "and rd, rs1, rs2",
+      "summary": "rd = rs1 & rs2",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] & GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "and t0, a0, a1"
+    },
+    {
+      "mnemonic": "or",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x003",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "or rd, rs1, rs2",
+      "summary": "rd = rs1 | rs2",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] | GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "or t0, a0, a1"
+    },
+    {
+      "mnemonic": "xor",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x004",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "xor rd, rs1, rs2",
+      "summary": "rd = rs1 ^ rs2",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] ^ GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "xor t0, a0, a1"
+    },
+    {
+      "mnemonic": "nor",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x005",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "nor rd, rs1, rs2",
+      "summary": "rd = ~(rs1 | rs2)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(~(GPR[rs1] | GPR[rs2])); PC <- PC + 4",
+      "traps": [],
+      "example": "nor t0, a0, a1"
+    },
+    {
+      "mnemonic": "sll",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x006",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sll rd, rs1, rs2",
+      "summary": "rd = rs1 << (rs2 & 31)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1] << (GPR[rs2] & 31)); PC <- PC + 4",
+      "traps": [],
+      "example": "sll t0, a0, t1"
+    },
+    {
+      "mnemonic": "srl",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x007",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "srl rd, rs1, rs2",
+      "summary": "rd = (u32)rs1 >> (rs2 & 31)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1]) >> (GPR[rs2] & 31); PC <- PC + 4",
+      "traps": [],
+      "example": "srl t0, a0, t1"
+    },
+    {
+      "mnemonic": "sra",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x008",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sra rd, rs1, rs2",
+      "summary": "rd = (s32)rs1 >> (rs2 & 31)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(s32(GPR[rs1]) >> (GPR[rs2] & 31)); PC <- PC + 4",
+      "traps": [],
+      "example": "sra t0, a0, t1"
+    },
+    {
+      "mnemonic": "slt",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x009",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "slt rd, rs1, rs2",
+      "summary": "rd = ((s32)rs1 < (s32)rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (s32(GPR[rs1]) < s32(GPR[rs2])) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "slt t0, a0, a1"
+    },
+    {
+      "mnemonic": "sltu",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x00A",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sltu rd, rs1, rs2",
+      "summary": "rd = ((u32)rs1 < (u32)rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (u32(GPR[rs1]) < u32(GPR[rs2])) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "sltu t0, a0, a1"
+    },
+    {
+      "mnemonic": "seq",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x00B",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "seq rd, rs1, rs2",
+      "summary": "rd = (rs1 == rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (GPR[rs1] == GPR[rs2]) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "seq t0, a0, a1"
+    },
+    {
+      "mnemonic": "sne",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x00C",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sne rd, rs1, rs2",
+      "summary": "rd = (rs1 != rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (GPR[rs1] != GPR[rs2]) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "sne t0, a0, a1"
+    },
+    {
+      "mnemonic": "sge",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x00D",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sge rd, rs1, rs2",
+      "summary": "rd = ((s32)rs1 >= (s32)rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (s32(GPR[rs1]) >= s32(GPR[rs2])) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "sge t0, a0, a1"
+    },
+    {
+      "mnemonic": "sgeu",
+      "ext": "I",
+      "format": "R",
+      "opcode": "0x01",
+      "funct11": "0x00E",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sgeu rd, rs1, rs2",
+      "summary": "rd = ((u32)rs1 >= (u32)rs2) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (u32(GPR[rs1]) >= u32(GPR[rs2])) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "sgeu t0, a0, a1"
+    },
+    {
+      "mnemonic": "mul",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x000",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "mul rd, rs1, rs2",
+      "summary": "rd = ((s64)(s32)rs1 * (s64)(s32)rs2)[31:0]",
+      "exec_unit": "MUL",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- u32((s64(s32(GPR[rs1])) * s64(s32(GPR[rs2]))) & 0xFFFFFFFF); PC <- PC + 4",
+      "traps": [],
+      "example": "mul t0, a0, a1"
+    },
+    {
+      "mnemonic": "mulh",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x001",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "mulh rd, rs1, rs2",
+      "summary": "rd = ((s64)(s32)rs1 * (s64)(s32)rs2)[63:32]",
+      "exec_unit": "MUL",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- u32((s64(s32(GPR[rs1])) * s64(s32(GPR[rs2]))) >> 32); PC <- PC + 4",
+      "traps": [],
+      "example": "mulh t0, a0, a1"
+    },
+    {
+      "mnemonic": "mulhsu",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x002",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "mulhsu rd, rs1, rs2",
+      "summary": "rd = ((s64)(s32)rs1 * (u64)(u32)rs2)[63:32]",
+      "exec_unit": "MUL",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- u32((s64(s32(GPR[rs1])) * u64(GPR[rs2])) >> 32); PC <- PC + 4",
+      "traps": [],
+      "example": "mulhsu t0, a0, a1"
+    },
+    {
+      "mnemonic": "mulhu",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x003",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "mulhu rd, rs1, rs2",
+      "summary": "rd = ((u64)(u32)rs1 * (u64)(u32)rs2)[63:32]",
+      "exec_unit": "MUL",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- u32((u64(GPR[rs1]) * u64(GPR[rs2])) >> 32); PC <- PC + 4",
+      "traps": [],
+      "example": "mulhu t0, a0, a1"
+    },
+    {
+      "mnemonic": "div",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x004",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "div rd, rs1, rs2",
+      "summary": "rd = signed(rs1) / signed(rs2); div-by-0->-1; MIN/-1->MIN",
+      "exec_unit": "DIV",
+      "latency_cycles": 32,
+      "pseudocode": "GPR[rd] <- (rs2==0) ? -1 : ((rs1==INT_MIN && rs2==-1) ? INT_MIN : trunc(s32(rs1)/s32(rs2))); PC <- PC + 4",
+      "traps": [],
+      "example": "div t0, a0, a1"
+    },
+    {
+      "mnemonic": "divu",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x005",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "divu rd, rs1, rs2",
+      "summary": "rd = unsigned(rs1) / unsigned(rs2); div-by-0->0xFFFFFFFF",
+      "exec_unit": "DIV",
+      "latency_cycles": 32,
+      "pseudocode": "GPR[rd] <- (rs2==0) ? 0xFFFFFFFF : (u32(rs1) / u32(rs2)); PC <- PC + 4",
+      "traps": [],
+      "example": "divu t0, a0, a1"
+    },
+    {
+      "mnemonic": "rem",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x006",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "rem rd, rs1, rs2",
+      "summary": "rd = signed(rs1) % signed(rs2); rem-by-0->rs1; MIN%-1->0",
+      "exec_unit": "DIV",
+      "latency_cycles": 32,
+      "pseudocode": "GPR[rd] <- (rs2==0) ? rs1 : ((rs1==INT_MIN && rs2==-1) ? 0 : s32(rs1) % s32(rs2)); PC <- PC + 4",
+      "traps": [],
+      "example": "rem t0, a0, a1"
+    },
+    {
+      "mnemonic": "remu",
+      "ext": "M",
+      "format": "R",
+      "opcode": "0x02",
+      "funct11": "0x007",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "remu rd, rs1, rs2",
+      "summary": "rd = unsigned(rs1) % unsigned(rs2); rem-by-0->rs1",
+      "exec_unit": "DIV",
+      "latency_cycles": 32,
+      "pseudocode": "GPR[rd] <- (rs2==0) ? rs1 : (u32(rs1) % u32(rs2)); PC <- PC + 4",
+      "traps": [],
+      "example": "remu t0, a0, a1"
+    },
+    {
+      "mnemonic": "clz",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x000",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "clz rd, rs1",
+      "summary": "Count leading zero bits (0..32)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- count_leading_zeros32(GPR[rs1]); PC <- PC + 4",
+      "traps": [],
+      "example": "clz t0, a0"
+    },
+    {
+      "mnemonic": "ctz",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x001",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "ctz rd, rs1",
+      "summary": "Count trailing zero bits (0..32)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- count_trailing_zeros32(GPR[rs1]); PC <- PC + 4",
+      "traps": [],
+      "example": "ctz t0, a0"
+    },
+    {
+      "mnemonic": "popcnt",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x002",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "popcnt rd, rs1",
+      "summary": "Population count of 1 bits (0..32)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sum_{i=0..31} ((GPR[rs1] >> i) & 1); PC <- PC + 4",
+      "traps": [],
+      "example": "popcnt t0, a0"
+    },
+    {
+      "mnemonic": "rev",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x003",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "rev rd, rs1",
+      "summary": "32-bit byte-order swap (endianness swap)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- bswap32(GPR[rs1]); PC <- PC + 4",
+      "traps": [],
+      "example": "rev t0, a0"
+    },
+    {
+      "mnemonic": "bitrev",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x004",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "bitrev rd, rs1",
+      "summary": "32-bit bit-order reversal",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd][i] <- GPR[rs1][31-i] for i=0..31; PC <- PC + 4",
+      "traps": [],
+      "example": "bitrev t0, a0"
+    },
+    {
+      "mnemonic": "sext.b",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x005",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "sext.b rd, rs1",
+      "summary": "Sign-extend bits [7:0] to 32 bits",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sext8(GPR[rs1][7:0]); PC <- PC + 4",
+      "traps": [],
+      "example": "sext.b t0, a0"
+    },
+    {
+      "mnemonic": "sext.h",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x006",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "sext.h rd, rs1",
+      "summary": "Sign-extend bits [15:0] to 32 bits",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sext16(GPR[rs1][15:0]); PC <- PC + 4",
+      "traps": [],
+      "example": "sext.h t0, a0"
+    },
+    {
+      "mnemonic": "zext.h",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x007",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "rs1"
+      ],
+      "syntax": "zext.h rd, rs1",
+      "summary": "Zero-extend bits [15:0] to 32 bits",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- zext16(GPR[rs1][15:0]); PC <- PC + 4",
+      "traps": [],
+      "example": "zext.h t0, a0"
+    },
+    {
+      "mnemonic": "rol",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x010",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "rol rd, rs1, rs2",
+      "summary": "Rotate left by rs2[4:0]",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "s = GPR[rs2]&31; GPR[rd] <- (GPR[rs1]<<s) | (GPR[rs1]>>(32-s)); PC <- PC + 4",
+      "traps": [],
+      "example": "rol t0, a0, t1"
+    },
+    {
+      "mnemonic": "ror",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x011",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "ror rd, rs1, rs2",
+      "summary": "Rotate right by rs2[4:0]",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "s = GPR[rs2]&31; GPR[rd] <- (GPR[rs1]>>s) | (GPR[rs1]<<(32-s)); PC <- PC + 4",
+      "traps": [],
+      "example": "ror t0, a0, t1"
+    },
+    {
+      "mnemonic": "andn",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x012",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "andn rd, rs1, rs2",
+      "summary": "rd = rs1 & ~rs2",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] & ~GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "andn t0, a0, a1"
+    },
+    {
+      "mnemonic": "orn",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x013",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "orn rd, rs1, rs2",
+      "summary": "rd = rs1 | ~rs2",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] | ~GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "orn t0, a0, a1"
+    },
+    {
+      "mnemonic": "xnor",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x014",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "xnor rd, rs1, rs2",
+      "summary": "rd = ~(rs1 ^ rs2)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- ~(GPR[rs1] ^ GPR[rs2]); PC <- PC + 4",
+      "traps": [],
+      "example": "xnor t0, a0, a1"
+    },
+    {
+      "mnemonic": "min",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x015",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "min rd, rs1, rs2",
+      "summary": "rd = min((s32)rs1, (s32)rs2)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (s32(GPR[rs1]) < s32(GPR[rs2])) ? GPR[rs1] : GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "min t0, a0, a1"
+    },
+    {
+      "mnemonic": "max",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x016",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "max rd, rs1, rs2",
+      "summary": "rd = max((s32)rs1, (s32)rs2)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (s32(GPR[rs1]) > s32(GPR[rs2])) ? GPR[rs1] : GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "max t0, a0, a1"
+    },
+    {
+      "mnemonic": "minu",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x017",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "minu rd, rs1, rs2",
+      "summary": "rd = min((u32)rs1, (u32)rs2)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (u32(GPR[rs1]) < u32(GPR[rs2])) ? GPR[rs1] : GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "minu t0, a0, a1"
+    },
+    {
+      "mnemonic": "maxu",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x018",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "maxu rd, rs1, rs2",
+      "summary": "rd = max((u32)rs1, (u32)rs2)",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (u32(GPR[rs1]) > u32(GPR[rs2])) ? GPR[rs1] : GPR[rs2]; PC <- PC + 4",
+      "traps": [],
+      "example": "maxu t0, a0, a1"
+    },
+    {
+      "mnemonic": "bset",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x019",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "bset rd, rs1, rs2",
+      "summary": "rd = rs1 | (1 << (rs2 & 31))",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] | (1u << (GPR[rs2]&31)); PC <- PC + 4",
+      "traps": [],
+      "example": "bset t0, a0, t1"
+    },
+    {
+      "mnemonic": "bclr",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x01A",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "bclr rd, rs1, rs2",
+      "summary": "rd = rs1 & ~(1 << (rs2 & 31))",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] & ~(1u << (GPR[rs2]&31)); PC <- PC + 4",
+      "traps": [],
+      "example": "bclr t0, a0, t1"
+    },
+    {
+      "mnemonic": "binv",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x01B",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "binv rd, rs1, rs2",
+      "summary": "rd = rs1 ^ (1 << (rs2 & 31))",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] ^ (1u << (GPR[rs2]&31)); PC <- PC + 4",
+      "traps": [],
+      "example": "binv t0, a0, t1"
+    },
+    {
+      "mnemonic": "bext",
+      "ext": "B",
+      "format": "R",
+      "opcode": "0x03",
+      "funct11": "0x01C",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "bext rd, rs1, rs2",
+      "summary": "rd = (rs1 >> (rs2 & 31)) & 1",
+      "exec_unit": "BIT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (GPR[rs1] >> (GPR[rs2]&31)) & 1u; PC <- PC + 4",
+      "traps": [],
+      "example": "bext t0, a0, t1"
+    },
+    {
+      "mnemonic": "qadd",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x000",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qadd rd, rs1, rs2",
+      "summary": "Signed 32-bit saturating add",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sat_s32(s64(s32(GPR[rs1])) + s64(s32(GPR[rs2]))); PC <- PC + 4",
+      "traps": [],
+      "example": "qadd t0, a0, a1"
+    },
+    {
+      "mnemonic": "qsub",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x001",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qsub rd, rs1, rs2",
+      "summary": "Signed 32-bit saturating subtract",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sat_s32(s64(s32(GPR[rs1])) - s64(s32(GPR[rs2]))); PC <- PC + 4",
+      "traps": [],
+      "example": "qsub t0, a0, a1"
+    },
+    {
+      "mnemonic": "qaddu",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x002",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qaddu rd, rs1, rs2",
+      "summary": "Unsigned 32-bit saturating add",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sat_u32(u64(GPR[rs1]) + u64(GPR[rs2])); PC <- PC + 4",
+      "traps": [],
+      "example": "qaddu t0, a0, a1"
+    },
+    {
+      "mnemonic": "qsubu",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x003",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qsubu rd, rs1, rs2",
+      "summary": "Unsigned 32-bit saturating subtract",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- sat_u32(s64(GPR[rs1]) - s64(GPR[rs2])); PC <- PC + 4",
+      "traps": [],
+      "example": "qsubu t0, a0, a1"
+    },
+    {
+      "mnemonic": "q15mul",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x004",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "q15mul rd, rs1, rs2",
+      "summary": "Q1.15 x Q1.15 -> Q1.31 saturating fractional multiply",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- sat_s32((s32(s16(GPR[rs1])) * s32(s16(GPR[rs2]))) << 1); PC <- PC + 4",
+      "traps": [],
+      "example": "q15mul t0, a0, a1"
+    },
+    {
+      "mnemonic": "q31mul",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x005",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "q31mul rd, rs1, rs2",
+      "summary": "Q1.31 x Q1.31 -> Q1.31 saturating fractional multiply",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- sat_s32((s64(s32(GPR[rs1])) * s64(s32(GPR[rs2]))) >> 31); PC <- PC + 4",
+      "traps": [],
+      "example": "q31mul t0, a0, a1"
+    },
+    {
+      "mnemonic": "add16",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x006",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "add16 rd, rs1, rs2",
+      "summary": "Dual packed 16-bit wrapping addition",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd][15:0] <- rs1[15:0]+rs2[15:0]; GPR[rd][31:16] <- rs1[31:16]+rs2[31:16]; PC <- PC + 4",
+      "traps": [],
+      "example": "add16 t0, a0, a1"
+    },
+    {
+      "mnemonic": "sub16",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x007",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "sub16 rd, rs1, rs2",
+      "summary": "Dual packed 16-bit wrapping subtraction",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd][15:0] <- rs1[15:0]-rs2[15:0]; GPR[rd][31:16] <- rs1[31:16]-rs2[31:16]; PC <- PC + 4",
+      "traps": [],
+      "example": "sub16 t0, a0, a1"
+    },
+    {
+      "mnemonic": "qadd16",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x008",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qadd16 rd, rs1, rs2",
+      "summary": "Dual packed signed 16-bit saturating addition",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "Lane-wise sat_s16(s16(rs1_i) + s16(rs2_i)) for i in {0,1}; PC <- PC + 4",
+      "traps": [],
+      "example": "qadd16 t0, a0, a1"
+    },
+    {
+      "mnemonic": "qsub16",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x009",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "qsub16 rd, rs1, rs2",
+      "summary": "Dual packed signed 16-bit saturating subtraction",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "Lane-wise sat_s16(s16(rs1_i) - s16(rs2_i)) for i in {0,1}; PC <- PC + 4",
+      "traps": [],
+      "example": "qsub16 t0, a0, a1"
+    },
+    {
+      "mnemonic": "dot16",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x00A",
+      "operands": [
+        "rd",
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "dot16 rd, rs1, rs2",
+      "summary": "Dual packed s16 dot product saturated to s32",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "GPR[rd] <- sat_s32(s16(rs1_lo)*s16(rs2_lo) + s16(rs1_hi)*s16(rs2_hi)); PC <- PC + 4",
+      "traps": [],
+      "example": "dot16 t0, a0, a1"
+    },
+    {
+      "mnemonic": "macc",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x010",
+      "fixed": {
+        "rd": 0
+      },
+      "operands": [
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "macc rs1, rs2",
+      "summary": "ACC += (s64)(s32)rs1 * (s64)(s32)rs2",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "ACC <- u64(ACC + s64(s32(GPR[rs1])) * s64(s32(GPR[rs2]))); PC <- PC + 4",
+      "traps": [],
+      "example": "macc t3, t4"
+    },
+    {
+      "mnemonic": "msub",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x011",
+      "fixed": {
+        "rd": 0
+      },
+      "operands": [
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "msub rs1, rs2",
+      "summary": "ACC -= (s64)(s32)rs1 * (s64)(s32)rs2",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "ACC <- u64(ACC - s64(s32(GPR[rs1])) * s64(s32(GPR[rs2]))); PC <- PC + 4",
+      "traps": [],
+      "example": "msub t3, t4"
+    },
+    {
+      "mnemonic": "maccu",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x012",
+      "fixed": {
+        "rd": 0
+      },
+      "operands": [
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "maccu rs1, rs2",
+      "summary": "ACC += (u64)(u32)rs1 * (u64)(u32)rs2",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "ACC <- u64(ACC + u64(GPR[rs1]) * u64(GPR[rs2])); PC <- PC + 4",
+      "traps": [],
+      "example": "maccu t3, t4"
+    },
+    {
+      "mnemonic": "msubu",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x013",
+      "fixed": {
+        "rd": 0
+      },
+      "operands": [
+        "rs1",
+        "rs2"
+      ],
+      "syntax": "msubu rs1, rs2",
+      "summary": "ACC -= (u64)(u32)rs1 * (u64)(u32)rs2",
+      "exec_unit": "DSP",
+      "latency_cycles": 2,
+      "pseudocode": "ACC <- u64(ACC - u64(GPR[rs1]) * u64(GPR[rs2])); PC <- PC + 4",
+      "traps": [],
+      "example": "msubu t3, t4"
+    },
+    {
+      "mnemonic": "clracc",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x014",
+      "fixed": {
+        "rd": 0,
+        "rs1": 0,
+        "rs2": 0
+      },
+      "operands": [],
+      "syntax": "clracc",
+      "summary": "ACC = 0",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "ACC <- 64'd0; PC <- PC + 4",
+      "traps": [],
+      "example": "clracc"
+    },
+    {
+      "mnemonic": "mfacclo",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x015",
+      "fixed": {
+        "rs1": 0,
+        "rs2": 0
+      },
+      "operands": [
+        "rd"
+      ],
+      "syntax": "mfacclo rd",
+      "summary": "rd = ACC[31:0]",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- ACC[31:0]; PC <- PC + 4",
+      "traps": [],
+      "example": "mfacclo s0"
+    },
+    {
+      "mnemonic": "mfacchi",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x016",
+      "fixed": {
+        "rs1": 0,
+        "rs2": 0
+      },
+      "operands": [
+        "rd"
+      ],
+      "syntax": "mfacchi rd",
+      "summary": "rd = ACC[63:32]",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- ACC[63:32]; PC <- PC + 4",
+      "traps": [],
+      "example": "mfacchi s1"
+    },
+    {
+      "mnemonic": "mtacclo",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x017",
+      "fixed": {
+        "rd": 0,
+        "rs2": 0
+      },
+      "operands": [
+        "rs1"
+      ],
+      "syntax": "mtacclo rs1",
+      "summary": "ACC[31:0] = rs1",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "ACC[31:0] <- GPR[rs1]; PC <- PC + 4",
+      "traps": [],
+      "example": "mtacclo t0"
+    },
+    {
+      "mnemonic": "mtacchi",
+      "ext": "Zfx",
+      "format": "R",
+      "opcode": "0x04",
+      "funct11": "0x018",
+      "fixed": {
+        "rd": 0,
+        "rs2": 0
+      },
+      "operands": [
+        "rs1"
+      ],
+      "syntax": "mtacchi rs1",
+      "summary": "ACC[63:32] = rs1",
+      "exec_unit": "DSP",
+      "latency_cycles": 1,
+      "pseudocode": "ACC[63:32] <- GPR[rs1]; PC <- PC + 4",
+      "traps": [],
+      "example": "mtacchi t1"
+    },
+    {
+      "mnemonic": "slli",
+      "ext": "I",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x00",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "slli rd, rs1, shamt",
+      "summary": "rd = rs1 << shamt5",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1] << imm5a); PC <- PC + 4",
+      "traps": [],
+      "example": "slli t0, a0, 4"
+    },
+    {
+      "mnemonic": "srli",
+      "ext": "I",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x01",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "srli rd, rs1, shamt",
+      "summary": "rd = (u32)rs1 >> shamt5",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1]) >> imm5a; PC <- PC + 4",
+      "traps": [],
+      "example": "srli t0, a0, 4"
+    },
+    {
+      "mnemonic": "srai",
+      "ext": "I",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x02",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "srai rd, rs1, shamt",
+      "summary": "rd = (s32)rs1 >> shamt5",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(s32(GPR[rs1]) >> imm5a); PC <- PC + 4",
+      "traps": [],
+      "example": "srai t0, a0, 4"
+    },
+    {
+      "mnemonic": "rori",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x03",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "rori rd, rs1, shamt",
+      "summary": "Rotate right by shamt5",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (GPR[rs1]>>imm5a) | (GPR[rs1]<<(32-imm5a)); PC <- PC + 4",
+      "traps": [],
+      "example": "rori t0, a0, 8"
+    },
+    {
+      "mnemonic": "bseti",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x04",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "bseti rd, rs1, bit5",
+      "summary": "rd = rs1 | (1 << bit5)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] | (1u << imm5a); PC <- PC + 4",
+      "traps": [],
+      "example": "bseti t0, a0, 3"
+    },
+    {
+      "mnemonic": "bclri",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x05",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "bclri rd, rs1, bit5",
+      "summary": "rd = rs1 & ~(1 << bit5)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] & ~(1u << imm5a); PC <- PC + 4",
+      "traps": [],
+      "example": "bclri t0, a0, 3"
+    },
+    {
+      "mnemonic": "binvi",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x06",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "binvi rd, rs1, bit5",
+      "summary": "rd = rs1 ^ (1 << bit5)",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] ^ (1u << imm5a); PC <- PC + 4",
+      "traps": [],
+      "example": "binvi t0, a0, 3"
+    },
+    {
+      "mnemonic": "bexti",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x07",
+      "fixed": {
+        "imm5b": 0
+      },
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5"
+      ],
+      "syntax": "bexti rd, rs1, bit5",
+      "summary": "rd = (rs1 >> bit5) & 1",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (GPR[rs1] >> imm5a) & 1u; PC <- PC + 4",
+      "traps": [],
+      "example": "bexti t0, a0, 3"
+    },
+    {
+      "mnemonic": "bfextu",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x10",
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5",
+        "width5"
+      ],
+      "syntax": "bfextu rd, rs1, lsb, width",
+      "summary": "Zero-extended bitfield extract [lsb+width-1:lsb]",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "w=imm5b+1; GPR[rd] <- (GPR[rs1] >> imm5a) & mask(w); PC <- PC + 4",
+      "traps": [],
+      "example": "bfextu t0, a0, 8, 8"
+    },
+    {
+      "mnemonic": "bfexts",
+      "ext": "B",
+      "format": "SH",
+      "opcode": "0x05",
+      "funct6": "0x11",
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm5",
+        "width5"
+      ],
+      "syntax": "bfexts rd, rs1, lsb, width",
+      "summary": "Sign-extended bitfield extract [lsb+width-1:lsb]",
+      "exec_unit": "SHIFT",
+      "latency_cycles": 1,
+      "pseudocode": "w=imm5b+1; GPR[rd] <- sext((GPR[rs1] >> imm5a) & mask(w), w); PC <- PC + 4",
+      "traps": [],
+      "example": "bfexts t0, a0, 8, 8"
+    },
+    {
+      "mnemonic": "movhi",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x07",
+      "fixed": {
+        "rs1": 0
+      },
+      "operands": [
+        "rd",
+        "uimm16"
+      ],
+      "syntax": "movhi rd, uimm16",
+      "summary": "rd = uimm16 << 16",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(uimm16 << 16); PC <- PC + 4",
+      "traps": [],
+      "example": "movhi t0, 0xF000"
+    },
+    {
+      "mnemonic": "addi",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x08",
+      "operands": [
+        "rd",
+        "rs1",
+        "simm16"
+      ],
+      "syntax": "addi rd, rs1, imm16",
+      "summary": "rd = rs1 + sext(imm16)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(GPR[rs1] + sext16(imm16)); PC <- PC + 4",
+      "traps": [],
+      "example": "addi sp, sp, -16"
+    },
+    {
+      "mnemonic": "slti",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x09",
+      "operands": [
+        "rd",
+        "rs1",
+        "simm16"
+      ],
+      "syntax": "slti rd, rs1, imm16",
+      "summary": "rd = ((s32)rs1 < sext(imm16)) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (s32(GPR[rs1]) < sext16(imm16)) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "slti t0, a0, 10"
+    },
+    {
+      "mnemonic": "sltiu",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x0A",
+      "operands": [
+        "rd",
+        "rs1",
+        "simm16"
+      ],
+      "syntax": "sltiu rd, rs1, imm16",
+      "summary": "rd = ((u32)rs1 < (u32)sext(imm16)) ? 1 : 0",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- (u32(GPR[rs1]) < u32(sext16(imm16))) ? 1 : 0; PC <- PC + 4",
+      "traps": [],
+      "example": "sltiu t0, a0, 10"
+    },
+    {
+      "mnemonic": "andi",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x0B",
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm16"
+      ],
+      "syntax": "andi rd, rs1, uimm16",
+      "summary": "rd = rs1 & zext(imm16)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] & zext16(uimm16); PC <- PC + 4",
+      "traps": [],
+      "example": "andi t0, a0, 0xFF"
+    },
+    {
+      "mnemonic": "ori",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x0C",
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm16"
+      ],
+      "syntax": "ori rd, rs1, uimm16",
+      "summary": "rd = rs1 | zext(imm16)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] | zext16(uimm16); PC <- PC + 4",
+      "traps": [],
+      "example": "ori t0, t0, 0x0100"
+    },
+    {
+      "mnemonic": "xori",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x0D",
+      "operands": [
+        "rd",
+        "rs1",
+        "uimm16"
+      ],
+      "syntax": "xori rd, rs1, uimm16",
+      "summary": "rd = rs1 ^ zext(imm16)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- GPR[rs1] ^ zext16(uimm16); PC <- PC + 4",
+      "traps": [],
+      "example": "xori t0, a0, 0x0F"
+    },
+    {
+      "mnemonic": "lui",
+      "ext": "I",
+      "format": "U",
+      "opcode": "0x0E",
+      "fixed": {
+        "res0": 0
+      },
+      "operands": [
+        "rd",
+        "uimm20"
+      ],
+      "syntax": "lui rd, imm20",
+      "summary": "rd = imm20 << 12",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(imm20 << 12); PC <- PC + 4",
+      "traps": [],
+      "example": "lui t0, 0x10000"
+    },
+    {
+      "mnemonic": "auipc",
+      "ext": "I",
+      "format": "U",
+      "opcode": "0x0F",
+      "fixed": {
+        "res0": 0
+      },
+      "operands": [
+        "rd",
+        "uimm20"
+      ],
+      "syntax": "auipc rd, imm20",
+      "summary": "rd = PC + (sext(imm20) << 12)",
+      "exec_unit": "ALU",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- u32(PC + (sext20(imm20) << 12)); PC <- PC + 4",
+      "traps": [],
+      "example": "auipc t0, %pcrel_hi(sym)"
+    },
+    {
+      "mnemonic": "lb",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x10",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "lb rd, imm16(rs1)",
+      "summary": "rd = sext(MEM8[rs1 + sext(imm16)])",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_R(va); GPR[rd] <- sext(MEM8[rs1 + sext(imm16)]); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_FAULT"
+      ],
+      "example": "lb t0, 4(sp)"
+    },
+    {
+      "mnemonic": "lbu",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x11",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "lbu rd, imm16(rs1)",
+      "summary": "rd = zext(MEM8[rs1 + sext(imm16)])",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_R(va); GPR[rd] <- zext(MEM8[rs1 + sext(imm16)]); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_FAULT"
+      ],
+      "example": "lbu t0, 4(sp)"
+    },
+    {
+      "mnemonic": "lh",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x12",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "lh rd, imm16(rs1)",
+      "summary": "rd = sext(MEM16[rs1 + sext(imm16)])",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_R(va); GPR[rd] <- sext(MEM16[rs1 + sext(imm16)]); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_FAULT",
+        "EXC_LOAD_MISALIGN"
+      ],
+      "example": "lh t0, 4(sp)"
+    },
+    {
+      "mnemonic": "lhu",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x13",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "lhu rd, imm16(rs1)",
+      "summary": "rd = zext(MEM16[rs1 + sext(imm16)])",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_R(va); GPR[rd] <- zext(MEM16[rs1 + sext(imm16)]); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_FAULT",
+        "EXC_LOAD_MISALIGN"
+      ],
+      "example": "lhu t0, 4(sp)"
+    },
+    {
+      "mnemonic": "lw",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x14",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "lw rd, imm16(rs1)",
+      "summary": "rd = MEM32[rs1 + sext(imm16)]",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_R(va); GPR[rd] <- MEM32[rs1 + sext(imm16)]; PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_FAULT",
+        "EXC_LOAD_MISALIGN"
+      ],
+      "example": "lw t0, 4(sp)"
+    },
+    {
+      "mnemonic": "sb",
+      "ext": "I",
+      "format": "S",
+      "opcode": "0x18",
+      "operands": [
+        "rs2",
+        "mem_off16"
+      ],
+      "syntax": "sb rs2, imm16(rs1)",
+      "summary": "MEM8[rs1 + sext(imm16)] = rs2[7:0]",
+      "exec_unit": "MEM",
+      "latency_cycles": 1,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_W(va); MEM8[rs1 + sext(imm16)] = rs2[7:0]; clear_res(va); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "sb a0, 0(sp)"
+    },
+    {
+      "mnemonic": "sh",
+      "ext": "I",
+      "format": "S",
+      "opcode": "0x19",
+      "operands": [
+        "rs2",
+        "mem_off16"
+      ],
+      "syntax": "sh rs2, imm16(rs1)",
+      "summary": "MEM16[rs1 + sext(imm16)] = rs2[15:0]",
+      "exec_unit": "MEM",
+      "latency_cycles": 1,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_W(va); MEM16[rs1 + sext(imm16)] = rs2[15:0]; clear_res(va); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_FAULT",
+        "EXC_STORE_MISALIGN"
+      ],
+      "example": "sh a0, 0(sp)"
+    },
+    {
+      "mnemonic": "sw",
+      "ext": "I",
+      "format": "S",
+      "opcode": "0x1A",
+      "operands": [
+        "rs2",
+        "mem_off16"
+      ],
+      "syntax": "sw rs2, imm16(rs1)",
+      "summary": "MEM32[rs1 + sext(imm16)] = rs2",
+      "exec_unit": "MEM",
+      "latency_cycles": 1,
+      "pseudocode": "va = u32(GPR[rs1] + sext16(imm16)); check_align_mpu_W(va); MEM32[rs1 + sext(imm16)] = rs2; clear_res(va); PC <- PC + 4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_FAULT",
+        "EXC_STORE_MISALIGN"
+      ],
+      "example": "sw a0, 0(sp)"
+    },
+    {
+      "mnemonic": "beq",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x20",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "beq rs1, rs2, label",
+      "summary": "if (rs1 == rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if (rs1 == rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "beq t0, t1, loop"
+    },
+    {
+      "mnemonic": "bne",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x21",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "bne rs1, rs2, label",
+      "summary": "if (rs1 != rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if (rs1 != rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "bne t0, t1, loop"
+    },
+    {
+      "mnemonic": "blt",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x22",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "blt rs1, rs2, label",
+      "summary": "if ((s32)rs1 < (s32)rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if ((s32)rs1 < (s32)rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "blt t0, t1, loop"
+    },
+    {
+      "mnemonic": "bge",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x23",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "bge rs1, rs2, label",
+      "summary": "if ((s32)rs1 >= (s32)rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if ((s32)rs1 >= (s32)rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "bge t0, t1, loop"
+    },
+    {
+      "mnemonic": "bltu",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x24",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "bltu rs1, rs2, label",
+      "summary": "if ((u32)rs1 < (u32)rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if ((u32)rs1 < (u32)rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "bltu t0, t1, loop"
+    },
+    {
+      "mnemonic": "bgeu",
+      "ext": "I",
+      "format": "B",
+      "opcode": "0x25",
+      "operands": [
+        "rs1",
+        "rs2",
+        "pcrel16_w"
+      ],
+      "syntax": "bgeu rs1, rs2, label",
+      "summary": "if ((u32)rs1 >= (u32)rs2) PC += sext(imm16) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "if ((u32)rs1 >= (u32)rs2) PC += sext(imm16) << 2; else PC <- PC + 4",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "bgeu t0, t1, loop"
+    },
+    {
+      "mnemonic": "jal",
+      "ext": "I",
+      "format": "J",
+      "opcode": "0x26",
+      "operands": [
+        "rd",
+        "pcrel21_w"
+      ],
+      "syntax": "jal rd, label",
+      "summary": "rd = PC + 4; PC += sext(imm21) << 2",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "GPR[rd] <- PC + 4; PC <- u32(PC + (sext21(imm21) << 2))",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "jal ra, uart_puts"
+    },
+    {
+      "mnemonic": "jalr",
+      "ext": "I",
+      "format": "I",
+      "opcode": "0x27",
+      "operands": [
+        "rd",
+        "mem_off16"
+      ],
+      "syntax": "jalr rd, imm16(rs1)",
+      "summary": "t = PC + 4; PC = (rs1 + sext(imm16)) & ~3; rd = t",
+      "exec_unit": "BRANCH",
+      "latency_cycles": 1,
+      "pseudocode": "t = PC + 4; PC <- u32(GPR[rs1] + sext16(imm16)) & ~3; GPR[rd] <- t",
+      "traps": [
+        "EXC_INSTR_MISALIGN"
+      ],
+      "example": "jalr zero, 0(ra)"
+    },
+    {
+      "mnemonic": "lr.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x00",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "mem_base"
+      ],
+      "syntax": "lr.w[.aq][.rl] rd, (rs1)",
+      "summary": "Load-reserved 32-bit word and establish reservation set",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; val=MEM32[va]; res_valid=1; res_addr=va; GPR[rd]<-val; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "lr.w.aq t0, (a0)"
+    },
+    {
+      "mnemonic": "sc.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x01",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "sc.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Store-conditional 32-bit word; rd=0 on success else 1",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; if(res_valid && res_addr==va){MEM32[va]<-GPR[rs2]; GPR[rd]<-0;} else GPR[rd]<-1; res_valid=0; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "sc.w.rl t1, a1, (a0)"
+    },
+    {
+      "mnemonic": "amoswap.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x02",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amoswap.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic swap word at (rs1) with rs2",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amoswap(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amoswap.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amoadd.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x03",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amoadd.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic add rs2 to word at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amoadd(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amoadd.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amoand.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x04",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amoand.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic AND rs2 with word at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amoand(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amoand.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amoor.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x05",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amoor.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic OR rs2 with word at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amoor(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amoor.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amoxor.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x06",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amoxor.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic XOR rs2 with word at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amoxor(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amoxor.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amomin.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x07",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amomin.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic signed min at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amomin(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amomin.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amomax.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x08",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amomax.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic signed max at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amomax(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amomax.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amominu.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x09",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amominu.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic unsigned min at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amominu(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amominu.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "amomaxu.w",
+      "ext": "A",
+      "format": "R",
+      "opcode": "0x28",
+      "amo_op": "0x0A",
+      "operands": [
+        "rd",
+        "rs2",
+        "mem_base"
+      ],
+      "syntax": "amomaxu.w[.aq][.rl] rd, rs2, (rs1)",
+      "summary": "Atomic unsigned max at (rs1)",
+      "exec_unit": "ATOMIC",
+      "latency_cycles": 3,
+      "pseudocode": "va=GPR[rs1]; bus_lock(va): old=MEM32[va]; MEM32[va]<-amomaxu(old, GPR[rs2]); GPR[rd]<-old; PC<-PC+4",
+      "traps": [
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN",
+        "EXC_STORE_FAULT"
+      ],
+      "example": "amomaxu.w.aqrl t0, a1, (a0)"
+    },
+    {
+      "mnemonic": "csrrw",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x0",
+      "operands": [
+        "rd",
+        "csr",
+        "rs1"
+      ],
+      "syntax": "csrrw rd, csr, rs1",
+      "summary": "Atomic CSR read and write",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and write; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrw t0, psw, a0"
+    },
+    {
+      "mnemonic": "csrrs",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x1",
+      "operands": [
+        "rd",
+        "csr",
+        "rs1"
+      ],
+      "syntax": "csrrs rd, csr, rs1",
+      "summary": "Atomic CSR read and set bits",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and set bits; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrs t0, psw, a0"
+    },
+    {
+      "mnemonic": "csrrc",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x2",
+      "operands": [
+        "rd",
+        "csr",
+        "rs1"
+      ],
+      "syntax": "csrrc rd, csr, rs1",
+      "summary": "Atomic CSR read and clear bits",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and clear bits; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrc t0, psw, a0"
+    },
+    {
+      "mnemonic": "csrrwi",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x4",
+      "operands": [
+        "rd",
+        "csr",
+        "uimm5"
+      ],
+      "syntax": "csrrwi rd, csr, uimm5",
+      "summary": "Atomic CSR read and write 5-bit immediate",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and write 5-bit immediate; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrwi t0, psw, 1"
+    },
+    {
+      "mnemonic": "csrrsi",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x5",
+      "operands": [
+        "rd",
+        "csr",
+        "uimm5"
+      ],
+      "syntax": "csrrsi rd, csr, uimm5",
+      "summary": "Atomic CSR read and set bits using uimm5",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and set bits using uimm5; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrsi t0, psw, 1"
+    },
+    {
+      "mnemonic": "csrrci",
+      "ext": "SYS",
+      "format": "CSR",
+      "opcode": "0x2C",
+      "subop4": "0x6",
+      "operands": [
+        "rd",
+        "csr",
+        "uimm5"
+      ],
+      "syntax": "csrrci rd, csr, uimm5",
+      "summary": "Atomic CSR read and clear bits using uimm5",
+      "exec_unit": "CSR",
+      "latency_cycles": 1,
+      "pseudocode": "check_csr_priv_rw(csr12); Atomic CSR read and clear bits using uimm5; PC <- PC + 4",
+      "traps": [
+        "EXC_PRIV_VIOLATION",
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "csrrci t0, psw, 1"
+    },
+    {
+      "mnemonic": "eret",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0x0",
+      "fixed": {
+        "zero10": 0,
+        "imm12": 0
+      },
+      "operands": [],
+      "syntax": "eret",
+      "summary": "Kernel trap return: PC=EPC, PSW=EPSW, auto-swap KSP/USP if returning to User",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "if(PRIV==0) trap(PRIV); if(!EPSW.PRIV && PSW.AUTO_SP) swap(KSP,USP); PSW<-EPSW; PC<-EPC",
+      "traps": [
+        "EXC_PRIV_VIOLATION"
+      ],
+      "example": "eret"
+    },
+    {
+      "mnemonic": "wfi",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0x1",
+      "fixed": {
+        "zero10": 0,
+        "imm12": 0
+      },
+      "operands": [],
+      "syntax": "wfi",
+      "summary": "Wait for interrupt (low-power clock-gated RTOS idle)",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "if(PRIV==0) trap(PRIV); gate_core_clock_until_pending_irq(); PC<-PC+4",
+      "traps": [
+        "EXC_PRIV_VIOLATION"
+      ],
+      "example": "wfi"
+    },
+    {
+      "mnemonic": "fence",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0x2",
+      "fixed": {
+        "zero10": 0
+      },
+      "operands": [
+        "fence_bits"
+      ],
+      "syntax": "fence [pred, succ]",
+      "summary": "Memory/IO ordering barrier",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "enforce_io_mem_order(pred=imm12[7:4], succ=imm12[3:0]); PC<-PC+4",
+      "traps": [],
+      "example": "fence iorw, iorw"
+    },
+    {
+      "mnemonic": "fence.i",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0x3",
+      "fixed": {
+        "zero10": 0,
+        "imm12": 0
+      },
+      "operands": [],
+      "syntax": "fence.i",
+      "summary": "Synchronize instruction fetch pipeline/icache with data stores",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "drain_store_buf(); invalidate_icache_prefetch(); PC<-PC+4",
+      "traps": [],
+      "example": "fence.i"
+    },
+    {
+      "mnemonic": "mpu.inv",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0x4",
+      "fixed": {
+        "zero10": 0,
+        "imm12": 0
+      },
+      "operands": [],
+      "syntax": "mpu.inv",
+      "summary": "Commit and synchronize updated Hardware MPU region registers",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "if(PRIV==0) trap(PRIV); flush_mpu_latches(); PC<-PC+4",
+      "traps": [
+        "EXC_PRIV_VIOLATION"
+      ],
+      "example": "mpu.inv"
+    },
+    {
+      "mnemonic": "halt",
+      "ext": "SYS",
+      "format": "SYS",
+      "opcode": "0x2D",
+      "subop4": "0xF",
+      "fixed": {
+        "zero10": 0,
+        "imm12": 0
+      },
+      "operands": [],
+      "syntax": "halt",
+      "summary": "Kernel halt / simulation completion signal",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "if(PRIV==0) trap(PRIV); assert_core_halted(exit_code=GPR[10])",
+      "traps": [
+        "EXC_PRIV_VIOLATION"
+      ],
+      "example": "halt"
+    },
+    {
+      "mnemonic": "syscall",
+      "ext": "SYS",
+      "format": "SYS_IMM",
+      "opcode": "0x2E",
+      "fixed": {
+        "zero10": 0
+      },
+      "operands": [
+        "uimm16"
+      ],
+      "syntax": "syscall [uimm16]",
+      "summary": "Enter Kernel trap EXC_SYSCALL with ETVAL = uimm16",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "raise_trap(EXC_SYSCALL, uimm16, PC)",
+      "traps": [
+        "EXC_SYSCALL"
+      ],
+      "example": "syscall 42"
+    },
+    {
+      "mnemonic": "break",
+      "ext": "SYS",
+      "format": "SYS_IMM",
+      "opcode": "0x2F",
+      "fixed": {
+        "zero10": 0
+      },
+      "operands": [
+        "uimm16"
+      ],
+      "syntax": "break [uimm16]",
+      "summary": "Enter EXC_BREAKPOINT trap with ETVAL = uimm16",
+      "exec_unit": "SYS",
+      "latency_cycles": 1,
+      "pseudocode": "raise_trap(EXC_BREAKPOINT, uimm16, PC)",
+      "traps": [
+        "EXC_BREAKPOINT"
+      ],
+      "example": "break 1"
+    },
+    {
+      "mnemonic": "flw",
+      "ext": "F",
+      "format": "I",
+      "opcode": "0x30",
+      "operands": [
+        "fd",
+        "mem_off16"
+      ],
+      "syntax": "flw fd, imm16(rs1)",
+      "summary": "Load 32-bit float into FPR fd",
+      "exec_unit": "MEM",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Load 32-bit float into FPR fd (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR",
+        "EXC_MPU_FAULT",
+        "EXC_LOAD_MISALIGN"
+      ],
+      "example": "flw fa0, 0(a0)"
+    },
+    {
+      "mnemonic": "fsw",
+      "ext": "F",
+      "format": "S",
+      "opcode": "0x31",
+      "operands": [
+        "fs2",
+        "mem_off16"
+      ],
+      "syntax": "fsw fs2, imm16(rs1)",
+      "summary": "Store 32-bit float from FPR fs2",
+      "exec_unit": "MEM",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Store 32-bit float from FPR fs2 (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR",
+        "EXC_MPU_FAULT",
+        "EXC_STORE_MISALIGN"
+      ],
+      "example": "fsw fa2, 0(a0)"
+    },
+    {
+      "mnemonic": "fadd.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x000",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fadd.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision add",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision add (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fadd.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fsub.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x001",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fsub.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision subtract",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision subtract (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fsub.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fmul.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x002",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fmul.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision multiply",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision multiply (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fmul.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fdiv.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x003",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fdiv.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision divide",
+      "exec_unit": "FPU",
+      "latency_cycles": 12,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision divide (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fa0iv.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fsqrt.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x004",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "fd",
+        "fs1"
+      ],
+      "syntax": "fsqrt.s fd, fs1",
+      "summary": "IEEE-754 single-precision square root",
+      "exec_unit": "FPU",
+      "latency_cycles": 12,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision square root (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fsqrt.s fa0, fa1"
+    },
+    {
+      "mnemonic": "fmin.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x005",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fmin.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision minimum",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision minimum (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fmin.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fmax.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x006",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fmax.s fd, fs1, fs2",
+      "summary": "IEEE-754 single-precision maximum",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); IEEE-754 single-precision maximum (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fmax.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fsgnj.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x007",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fsgnj.s fd, fs1, fs2",
+      "summary": "Sign injection from fs2 into fs1",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Sign injection from fs2 into fs1 (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fsgnj.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fsgnjn.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x008",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fsgnjn.s fd, fs1, fs2",
+      "summary": "Negated sign injection",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Negated sign injection (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fsgnjn.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fsgnjx.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x009",
+      "operands": [
+        "fd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fsgnjx.s fd, fs1, fs2",
+      "summary": "XOR sign injection",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); XOR sign injection (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fsgnjx.s fa0, fa1, fa2"
+    },
+    {
+      "mnemonic": "feq.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x010",
+      "operands": [
+        "rd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "feq.s rd, fs1, fs2",
+      "summary": "Floating-point == comparison to GPR",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Floating-point == comparison to GPR (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "feq.s t0, fa1, fa2"
+    },
+    {
+      "mnemonic": "flt.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x011",
+      "operands": [
+        "rd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "flt.s rd, fs1, fs2",
+      "summary": "Floating-point < comparison to GPR",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Floating-point < comparison to GPR (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "flt.s t0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fle.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x012",
+      "operands": [
+        "rd",
+        "fs1",
+        "fs2"
+      ],
+      "syntax": "fle.s rd, fs1, fs2",
+      "summary": "Floating-point <= comparison to GPR",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Floating-point <= comparison to GPR (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fle.s t0, fa1, fa2"
+    },
+    {
+      "mnemonic": "fcvt.w.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x013",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "fs1"
+      ],
+      "syntax": "fcvt.w.s rd, fs1",
+      "summary": "Convert float to signed 32-bit int",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Convert float to signed 32-bit int (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fcvt.w.s t0, fa1"
+    },
+    {
+      "mnemonic": "fcvt.wu.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x014",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "fs1"
+      ],
+      "syntax": "fcvt.wu.s rd, fs1",
+      "summary": "Convert float to unsigned 32-bit int",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Convert float to unsigned 32-bit int (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fcvt.wu.s t0, fa1"
+    },
+    {
+      "mnemonic": "fcvt.s.w",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x015",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "fd",
+        "rs1"
+      ],
+      "syntax": "fcvt.s.w fd, rs1",
+      "summary": "Convert signed 32-bit int to float",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Convert signed 32-bit int to float (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fcvt.s.w fa0, a0"
+    },
+    {
+      "mnemonic": "fcvt.s.wu",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x016",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "fd",
+        "rs1"
+      ],
+      "syntax": "fcvt.s.wu fd, rs1",
+      "summary": "Convert unsigned 32-bit int to float",
+      "exec_unit": "FPU",
+      "latency_cycles": 3,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Convert unsigned 32-bit int to float (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fcvt.s.wu fa0, a0"
+    },
+    {
+      "mnemonic": "fmv.x.w",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x017",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "fs1"
+      ],
+      "syntax": "fmv.x.w rd, fs1",
+      "summary": "Bitwise move float register to GPR",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Bitwise move float register to GPR (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fmv.x.w t0, fa1"
+    },
+    {
+      "mnemonic": "fmv.w.x",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x018",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "fd",
+        "rs1"
+      ],
+      "syntax": "fmv.w.x fd, rs1",
+      "summary": "Bitwise move GPR to float register",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Bitwise move GPR to float register (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fmv.w.x fa0, a0"
+    },
+    {
+      "mnemonic": "fclass.s",
+      "ext": "F",
+      "format": "R",
+      "opcode": "0x32",
+      "funct11": "0x019",
+      "fixed": {
+        "rs2": 0
+      },
+      "operands": [
+        "rd",
+        "fs1"
+      ],
+      "syntax": "fclass.s rd, fs1",
+      "summary": "Classify IEEE-754 float value into 10-bit mask",
+      "exec_unit": "FPU",
+      "latency_cycles": 2,
+      "pseudocode": "require(EXT_F && PSW.FPU_EN); Classify IEEE-754 float value into 10-bit mask (updates FCSR sticky fflags); PC <- PC + 4",
+      "traps": [
+        "EXC_ILLEGAL_INSTR"
+      ],
+      "example": "fclass.s t0, fa1"
+    }
+  ]
+}

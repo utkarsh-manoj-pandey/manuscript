@@ -1,0 +1,10 @@
+Manuscript-32 (MS32) Instruction Set Architecture, Reference Toolchain, and Verification Suite
+Copyright 2026 Utkarsh & Manuscript ISA Contributors
+
+This product includes the Manuscript-32 (MS32) ISA formal specification,
+machine-readable ISA definition, assembler, disassembler, golden reference
+simulator, compliance test suite, and RTL/RTOS contract generators.
+
+Sister ecosystem projects designed to pair with Manuscript ISA:
+- Nucleus 32-bit CPU SoC (recommended license: Solderpad Hardware License v2.1)
+- Plasma Real-Time Operating System (recommended license: Apache License 2.0)
