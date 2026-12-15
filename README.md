@@ -20,6 +20,7 @@ Engineered from first principles as the single architectural foundation for:
 9. [Comprehensive CLI Reference & Examples](#9-comprehensive-cli-reference--examples)
 10. [Repository Architecture](#10-repository-architecture)
 11. [Open-Source Licensing](#11-open-source-licensing)
+12. [ISA Evolution Roadmap (`v1.0.1` → `v2.0`)](#12-isa-evolution-roadmap-v101--v20)
 
 ---
 
@@ -56,6 +57,8 @@ Total specification footprint: **146 canonical instructions**, **58 architectura
 | **`SYS`** (System & MPU) | Mandatory | `14` | All Profiles | `csrrw`/`csrrs`/`csrrc`/`csrrwi`/`csrrsi`/`csrrci`, `syscall uimm16`, `break uimm16`, `eret`, `wfi`, `fence`, `fence.i`, `mpu.inv`, `halt` |
 | **`F`** (IEEE-754 FPU) | Optional | `22` | `MS32IMABF_Zfx` | 32 × 32-bit `f0`–`f31` FPRs + `FCSR` (`NV`/`DZ`/`OF`/`UF`/`NX`), `flw`/`fsw`, `fadd.s`/`fsub.s`/`fmul.s`/`fdiv.s`/`fsqrt.s`, `fmin.s`/`fmax.s`, `fsgnj*`, `feq.s`/`flt.s`/`fle.s`, `fcvt*`, `fmv*`, `fclass.s` |
 
+> **Ratified baseline vs. roadmap:** the table above is the ratified `v1.0.0` ISA. A further **73 instructions, 55 CSRs and 20 extensions** are planned for `v1.1`–`v1.3`, and structural changes for `v2.0`. Their encodings are provisionally allocated and machine-checked for collisions, but they are **not** part of the ISA until ratified. See [§12](#12-isa-evolution-roadmap-v101--v20) and [ISA_EVOLUTION_ROADMAP.md](file:///home/utkarsh/manuscript/docs/ISA_EVOLUTION_ROADMAP.md).
+
 ---
 
 ## 3. Instruction Format & Hardware Decode Contract
@@ -85,6 +88,7 @@ Total specification footprint: **146 canonical instructions**, **58 architectura
 
 - **Opcode `0x00` & `0x3F`:** Permanently reserved Illegal Traps (`0x00000000`, `0xFFFFFFFF`).
 - **Opcodes `0x3C`, `0x3D`, `0x3E`:** Permanently reserved for custom Nucleus FPGA hardware accelerators (`CUST0`–`CUST2`).
+- **Opcode budget:** `38` primary opcodes are allocated in `v1.0.0` and **`21` are free**. The roadmap allocates `5` of them in `v1.x` (`0x06` `RB`, `0x15` `LDX`, `0x1B` `LP`, `0x29` `CMO`, `0x33` `R4`), reserves `12` for `v2.0`, and keeps `0x38`–`0x3B` as a strategic reserve. The allocation registry lives in [`spec/roadmap/ms32_allocation_plan.json`](file:///home/utkarsh/manuscript/spec/roadmap/ms32_allocation_plan.json).
 
 ---
 
@@ -156,6 +160,8 @@ Nucleus targets **any FPGA board** via Wishbone B4 / AXI4-Lite bridges while pro
 | [SPECIFICATION.md](file:///home/utkarsh/manuscript/docs/SPECIFICATION.md) | 1,147-line formal Architecture Reference Manual (146 insns, 58 CSRs, MMIO, ABI, WCET) |
 | [TANG_PRIMER_25K_HARDWARE_GUIDE.md](file:///home/utkarsh/manuscript/docs/TANG_PRIMER_25K_HARDWARE_GUIDE.md) | Detailed `GW5A-LV25` clocking, PLL, B-SRAM, Flash partition, SDRAM & Dual-PMOD wiring guide |
 | [VERIFICATION_PLAN.md](file:///home/utkarsh/manuscript/docs/VERIFICATION_PLAN.md) | 5-Tier DV Master Plan (Schema/SVA, Compliance, CRTG Fuzzer, RTL Cosim, Dual-Board HIL) |
+| [ISA_EVOLUTION_ROADMAP.md](file:///home/utkarsh/manuscript/docs/ISA_EVOLUTION_ROADMAP.md) | `MS32-RM-001`: ISA evolution plan (`v1.0.1` errata → `v1.1`/`v1.2`/`v1.3` extensions → `v2.0`): governance, encodings, semantics, HW cost, toolchain/RTOS impact, verification, risks |
+| [ms32_allocation_plan.json](file:///home/utkarsh/manuscript/spec/roadmap/ms32_allocation_plan.json) | Machine-readable registry of provisionally allocated opcodes, CSRs, `EXT_MASK` bits and exception codes (collision-checked by `pytest`) |
 | [LICENSING_STRATEGY.md](file:///home/utkarsh/manuscript/docs/LICENSING_STRATEGY.md) | Tri-repo licensing architecture (`Apache-2.0` / `SHL-2.1` / `Apache-2.0`) |
 
 ---
@@ -198,8 +204,12 @@ python3 -m manuscript cosim build/golden.jsonl build/rtl.jsonl
 # Live GDB RSP server
 python3 -m manuscript gdbserver build/plasma_poc.elf --port 3333
 
-# Run all 173 compliance, linker, SV-codegen, cosim, fuzzer, GDB & HIL tests
+# Run all 259 tests: 175 compliance, linker, SV-codegen, cosim, fuzzer, GDB, HIL & publishing tests
+# + 84 roadmap allocation guards
 pytest -v
+
+# Check only that the planned v1.1–v2.0 encodings/CSRs/EXT_MASK bits still don't collide with the spec
+pytest tests/test_roadmap_allocation.py -q
 
 # Pre-flight verification & GitHub upload
 python3 push_to_github.py --dry-run
@@ -224,9 +234,12 @@ manuscript/
 │   ├── SPECIFICATION.md                     # 1,147-line Architecture Reference Manual
 │   ├── TANG_PRIMER_25K_HARDWARE_GUIDE.md    # GW5A-LV25 clocking, B-SRAM, Flash & Dual-PMOD spec
 │   ├── VERIFICATION_PLAN.md                 # 5-Tier Industrial DV Master Plan
+│   ├── ISA_EVOLUTION_ROADMAP.md             # MS32-RM-001: v1.0.1 → v1.1/v1.2/v1.3 → v2.0 engineering plan
 │   └── LICENSING_STRATEGY.md                # Apache-2.0 / SHL-2.1 / Apache-2.0 legal strategy
 ├── spec/
-│   └── ms32_isa.json                        # Machine-readable Single Source of Truth
+│   ├── ms32_isa.json                        # Machine-readable Single Source of Truth (ratified ISA)
+│   └── roadmap/
+│       └── ms32_allocation_plan.json        # Provisional opcode/CSR/EXT_MASK/ECAUSE allocations
 ├── manuscript/
 │   ├── __init__.py / __main__.py / cli.py
 │   ├── isa.py                               # Spec loader, decoder, collision verifier
@@ -252,7 +265,9 @@ manuscript/
     ├── test_simulator_compliance.py         # ISA extensions, MPU, CLIC, AUTO_SP_SWAP & demos
     ├── test_toolchain_elf_cosim_fuzz.py     # ELF32, Gowin .mi, cosim, CRTG fuzz, GDB RSP, doc sync
     ├── test_compliance_hil_triggers.py      # FCSR flags, hardware triggers, Boot ROM, Dual-Board HIL
-    └── test_linker_and_sv_codegen.py        # Multi-module ms32-ld linker & SV decoder/SVA cross-check
+    ├── test_linker_and_sv_codegen.py        # Multi-module ms32-ld linker & SV decoder/SVA cross-check
+    ├── test_push_to_github.py               # Publishing script pre-flight & git automation
+    └── test_roadmap_allocation.py           # Roadmap allocations: zero collisions with the ratified spec
 ```
 
 ---
@@ -264,3 +279,72 @@ manuscript/
 - **Plasma RTOS (`/home/utkarsh/plasma`):** Recommended **Apache License 2.0 (`Apache-2.0`)**
 
 See [LICENSING_STRATEGY.md](file:///home/utkarsh/manuscript/docs/LICENSING_STRATEGY.md) for the complete patent, commercial linking, and silicon redistribution rationale.
+
+---
+
+## 12. ISA Evolution Roadmap (`v1.0.1` → `v2.0`)
+
+The full engineering specification is [`docs/ISA_EVOLUTION_ROADMAP.md`](file:///home/utkarsh/manuscript/docs/ISA_EVOLUTION_ROADMAP.md) (`MS32-RM-001`). It gives every proposed change an exact encoding, formal pseudocode, trap behaviour, hardware cost, software impact and sign-off criteria. This section is the summary.
+
+### 12.1 Two Kinds of Updates
+
+| Kind | What Changes | Version | Compatibility |
+| :--- | :--- | :---: | :--- |
+| **Regular** | Errata, normative clarifications, new **optional** extensions using only reserved encodings/CSRs/`EXT_MASK` bits | `PATCH` / `MINOR` | Every `v1.0.0` binary runs unchanged with identical results |
+| **Major** | Trap model, ABI frame, an architectural invariant, or a new execution model (SMP, security states) | `MAJOR` | Opt-in features; v1.x binaries still run; ELF `e_flags` guard + migration guide |
+
+Every change is checked against seven invariants: fixed 32-bit width, zero-mux register slices, strict `2R1W` GPR access, the `0x00000000`/`0xFFFFFFFF` sentinels, data-independent latency, v1.0 binary compatibility, and reserved-encoding traps.
+
+### 12.2 Release Train
+
+| Release | Theme | New Insns | New CSRs | Highlights | Entry Gate |
+| :--- | :--- | :---: | :---: | :--- | :--- |
+| **`v1.0.1`** | Errata & precision | 0 | 0 | 16 normative clarifications (`WFI` wake rule, interruptible `div`, WPRI reserved fields, constant-time guarantee, `LR`/`SC` forward progress, reset table), ELF `e_flags`, registries, governance | RFC accepted |
+| **`v1.1`** | RTOS & functional safety | 11 | 39 | Branchless `czero`, `sh*add`, `bfins`/`fsri`, `wfe`/`sev`, **NMI + double-fault containment**, **hardware stack-limit checking**, **1-instruction critical sections**, edge IRQs, address-table vectoring, **64-bit perf counters with worst-case IRQ-latency high-water marks** | Nucleus pipeline running v1.0 cosim |
+| **`v1.2`** | DSP & numerics | 38 | 7 | **Zero-overhead hardware loops**, saturating/rounding DSP v2, 8-bit SIMD, complex MAC for FFT, indexed loads, **fused multiply-add**, fp16 conversion | Benchmark gates met on the golden model |
+| **`v1.3`** | Memory, security, reliability, debug | 24 | 9 | Cache-block ops & prefetch, CRC32/CRC32C + carry-less multiply, AES/SHA-256 assist, 16-region MPU with execute-never, ECC/RAS + fault injection, JTAG debug module, instruction trace (streamable to the second board) | Nucleus caches/SDRAM designed |
+| **`v2.0`** | Structural (major) | — | — | Hardware context stacking (C-language ISRs), push/pop multiple, multi-hart + formal memory model, security states; post-increment and vector units only if benchmarks justify them | Silicon data from 2 × Tang Primer 25K |
+
+Totals after `v1.3`: **219 instructions, 113 CSRs, 27 `EXT_MASK` bits**. All of these remain proposals until ratified through the RFC process in the roadmap.
+
+### 12.3 Planned Extensions
+
+| Extension | `EXT_MASK` Bit | Release | Purpose |
+| :--- | :---: | :---: | :--- |
+| `Zcond` | 7 | v1.1 | `czero.eqz`/`czero.nez`: branchless select in 2R1W |
+| `Zadr` | 8 | v1.1 | `sh1add`/`sh2add`/`sh3add` array addressing |
+| `Zbf` | 9 | v1.1 | `bfins` bitfield insert, `fsri` funnel shift (new `RB` format, opcode `0x06`) |
+| `Zwfe` | 10 | v1.1 | `wfe`/`sev`/`pause`: low-power spin-waits, woken by lost `LR` reservations |
+| `Snmi` | 11 | v1.1 | NMI (watchdog, ECC, lockstep), `eretn`, `TNEST` double-fault detection that preserves `EPC` |
+| `Sstk` | 12 | v1.1 | `ksp_lim`/`usp_lim`: trap the instruction that moves `sp` past its limit (`EXC_STACK_LIMIT = 12`) |
+| `Sirq2` | 13 | v1.1 | `prio_raise`/`prio_thresh` critical sections, edge/polarity IRQs, `VTBASE` mode 2, tail-chaining, `einfo` trap sub-causes |
+| `Zhpm` | 14 | v1.1 | 8 × 64-bit event counters incl. max IRQ latency & longest masked window |
+| `Zdsp` | 15 | v1.2 | `sat`/`usat`, rounding shifts, SIMD8, `dot16a/sa/xa`, `mfaccr`, sticky `dspcsr.SAT` |
+| `Zlp` | 16 | v1.2 | 2-level zero-overhead loops (`lp.setup`, opcode `0x1B`) |
+| `Zldx` | 17 | v1.2 | `lbx`…`lwx`/`flwx` scaled indexed loads (opcode `0x15`) |
+| `Zfma` | 18 | v1.2 | `fmadd.s` family with static rounding mode (opcode `0x33`) |
+| `Zfhmin` | 19 | v1.2 | `fcvt.s.h`/`fcvt.h.s` |
+| `Zcbo` | 20 | v1.3 | `cbo.clean/inval/flush/zero`, `prefetch.*` (opcode `0x29`) |
+| `Zcrc` | 21 | v1.3 | `crc32*`, `crc32c*`, `clmul*` |
+| `Zkn` | 22 | v1.3 | `aes32*`, `sha256*` |
+| `Smpu2` | 23 | v1.3 | 16 regions, privileged execute-never, device attribute |
+| `Sras` | 24 | v1.3 | ECC error reporting, scrubbing, architectural fault injection |
+| `Sdbg2` | 25 | v1.3 | Range/value/count/interrupt/exception triggers; JTAG debug module |
+| `Ztrace` | 26 | v1.3 | Branch-trace encoder → B-SRAM buffer or `HIL_LINK` stream |
+
+### 12.4 Planned Compliance Profiles
+
+| Profile | `EXT_MASK` | Use |
+| :--- | :---: | :--- |
+| `MS32-RT27` | `0x00007FBF` | Default Plasma RTOS target from v1.1 |
+| `MS32-DSP27` | `0x0003FFBF` | Fixed-point signal processing |
+| `MS32-SAFE27` | `0x07807FBF` | Functional-safety builds |
+| `MS32-SEC27` | `0x02E07FBF` | Secure boot / authenticated links |
+| **`NUCLEUS_TP25K`** (recommended Tang Primer 25K build) | `0x02B3FFBF` | ≈ 13k of 23k LUT4 (estimate), integer-only |
+
+### 12.5 Key Engineering Decisions
+- **No re-encoding:** the 21 free opcodes cover the whole plan with 4 left over, so v1 binaries stay valid through v2.0.
+- **Rejected:** 3-source `select`, indexed stores and `amocas` (all need 3 GPR reads); 16-bit compressed instructions (break fixed width and WCET determinism); flags registers, delay slots, predication, register windows, hardware misaligned access.
+- **Plasma's 144-byte context frame is unchanged through v1.3:** new state is saved lazily (`LP_DIRTY`), per TCB (`usp_lim`), or in the existing padding word (`dspcsr`).
+- **`einfo` is a prerequisite for new FP opcodes:** without it, Plasma's lazy-FPU trap (which matches opcodes `0x30`–`0x32`) would silently miss `flwx`/`fmadd.s`.
+

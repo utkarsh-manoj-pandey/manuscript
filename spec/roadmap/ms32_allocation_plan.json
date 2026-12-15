@@ -1,0 +1,1313 @@
+{
+  "plan_id": "MS32-RM-001",
+  "revision": "0.9",
+  "baseline_isa_version": "1.0.0",
+  "status": "proposed",
+  "document": "docs/ISA_EVOLUTION_ROADMAP.md",
+  "note": "Provisional allocations only. Not normative until moved into spec/ms32_isa.json. Checked by tests/test_roadmap_allocation.py.",
+  "primary_opcode_classes": {
+    "sentinel": [
+      "0x00",
+      "0x3F"
+    ],
+    "custom": [
+      "0x3C",
+      "0x3D",
+      "0x3E"
+    ],
+    "strategic_reserve": [
+      "0x38",
+      "0x39",
+      "0x3A",
+      "0x3B"
+    ],
+    "reserved_v2": [
+      {
+        "opcode": "0x16",
+        "ext": "Zpi"
+      },
+      {
+        "opcode": "0x17",
+        "ext": "Zpi"
+      },
+      {
+        "opcode": "0x1C",
+        "ext": "Zcmp"
+      },
+      {
+        "opcode": "0x1D",
+        "ext": "Zcmp"
+      },
+      {
+        "opcode": "0x1E",
+        "ext": "Zvx"
+      },
+      {
+        "opcode": "0x1F",
+        "ext": "Zvx"
+      },
+      {
+        "opcode": "0x2A",
+        "ext": "Ssec"
+      },
+      {
+        "opcode": "0x2B",
+        "ext": "Smp"
+      },
+      {
+        "opcode": "0x34",
+        "ext": "Zvx"
+      },
+      {
+        "opcode": "0x35",
+        "ext": "Zvx"
+      },
+      {
+        "opcode": "0x36",
+        "ext": "Zvx"
+      },
+      {
+        "opcode": "0x37",
+        "ext": "Zvx"
+      }
+    ]
+  },
+  "new_primary_opcodes": [
+    {
+      "opcode": "0x06",
+      "format": "RB",
+      "ext": "Zbf",
+      "release": "1.1",
+      "mnemonics": [
+        "bfins",
+        "fsri"
+      ]
+    },
+    {
+      "opcode": "0x15",
+      "format": "LDX",
+      "ext": "Zldx",
+      "release": "1.2",
+      "mnemonics": [
+        "lbx",
+        "lbux",
+        "lhx",
+        "lhux",
+        "lwx",
+        "flwx"
+      ]
+    },
+    {
+      "opcode": "0x1B",
+      "format": "LP",
+      "ext": "Zlp",
+      "release": "1.2",
+      "mnemonics": [
+        "lp.setup",
+        "lp.setupi",
+        "lp.clear"
+      ]
+    },
+    {
+      "opcode": "0x29",
+      "format": "CMO",
+      "ext": "Zcbo",
+      "release": "1.3",
+      "mnemonics": [
+        "cbo.clean",
+        "cbo.inval",
+        "cbo.flush",
+        "cbo.zero",
+        "prefetch.i",
+        "prefetch.r",
+        "prefetch.w"
+      ]
+    },
+    {
+      "opcode": "0x33",
+      "format": "R4",
+      "ext": "Zfma",
+      "release": "1.2",
+      "mnemonics": [
+        "fmadd.s",
+        "fmsub.s",
+        "fnmsub.s",
+        "fnmadd.s"
+      ]
+    }
+  ],
+  "sub_opcodes": [
+    {
+      "opcode": "0x01",
+      "field": "funct11",
+      "value": "0x020",
+      "mnemonic": "czero.eqz",
+      "ext": "Zcond",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x01",
+      "field": "funct11",
+      "value": "0x021",
+      "mnemonic": "czero.nez",
+      "ext": "Zcond",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x040",
+      "mnemonic": "sh1add",
+      "ext": "Zadr",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x041",
+      "mnemonic": "sh2add",
+      "ext": "Zadr",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x042",
+      "mnemonic": "sh3add",
+      "ext": "Zadr",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x050",
+      "mnemonic": "clmul",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x051",
+      "mnemonic": "clmulh",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x052",
+      "mnemonic": "clmulr",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x058",
+      "mnemonic": "crc32.b",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x059",
+      "mnemonic": "crc32.h",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x05A",
+      "mnemonic": "crc32.w",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x05B",
+      "mnemonic": "crc32c.b",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x05C",
+      "mnemonic": "crc32c.h",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x05D",
+      "mnemonic": "crc32c.w",
+      "ext": "Zcrc",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x060",
+      "mnemonic": "sha256sig0",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x061",
+      "mnemonic": "sha256sig1",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x062",
+      "mnemonic": "sha256sum0",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x063",
+      "mnemonic": "sha256sum1",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x080",
+      "mnemonic": "aes32esi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x081",
+      "mnemonic": "aes32esi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x082",
+      "mnemonic": "aes32esi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x083",
+      "mnemonic": "aes32esi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x084",
+      "mnemonic": "aes32esmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x085",
+      "mnemonic": "aes32esmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x086",
+      "mnemonic": "aes32esmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x087",
+      "mnemonic": "aes32esmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x088",
+      "mnemonic": "aes32dsi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x089",
+      "mnemonic": "aes32dsi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08A",
+      "mnemonic": "aes32dsi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08B",
+      "mnemonic": "aes32dsi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08C",
+      "mnemonic": "aes32dsmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08D",
+      "mnemonic": "aes32dsmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08E",
+      "mnemonic": "aes32dsmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x03",
+      "field": "funct11",
+      "value": "0x08F",
+      "mnemonic": "aes32dsmi",
+      "ext": "Zkn",
+      "release": "1.3"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x020",
+      "mnemonic": "qshl",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x021",
+      "mnemonic": "srar",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x022",
+      "mnemonic": "qneg",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x023",
+      "mnemonic": "qabs",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x024",
+      "mnemonic": "dot16a",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x025",
+      "mnemonic": "dot16sa",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x026",
+      "mnemonic": "dot16xa",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x030",
+      "mnemonic": "add8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x031",
+      "mnemonic": "sub8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x032",
+      "mnemonic": "qadd8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x033",
+      "mnemonic": "qsub8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x034",
+      "mnemonic": "qaddu8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x035",
+      "mnemonic": "qsubu8",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x038",
+      "mnemonic": "pkbb16",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x039",
+      "mnemonic": "pkbt16",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x03A",
+      "mnemonic": "pktb16",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x04",
+      "field": "funct11",
+      "value": "0x03B",
+      "mnemonic": "pktt16",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x12",
+      "mnemonic": "sat",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x13",
+      "mnemonic": "usat",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x14",
+      "mnemonic": "qshli",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x15",
+      "mnemonic": "srari",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x16",
+      "mnemonic": "mfaccr",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x05",
+      "field": "funct6",
+      "value": "0x17",
+      "mnemonic": "mfaccs",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x2D",
+      "field": "subop4",
+      "value": "0x5",
+      "mnemonic": "wfe",
+      "ext": "Zwfe",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x2D",
+      "field": "subop4",
+      "value": "0x6",
+      "mnemonic": "sev",
+      "ext": "Zwfe",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x2D",
+      "field": "subop4",
+      "value": "0x7",
+      "mnemonic": "pause",
+      "ext": "Zwfe",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x2D",
+      "field": "subop4",
+      "value": "0x8",
+      "mnemonic": "eretn",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "opcode": "0x32",
+      "field": "funct11",
+      "value": "0x020",
+      "mnemonic": "fcvt.s.h",
+      "ext": "Zfhmin",
+      "release": "1.2"
+    },
+    {
+      "opcode": "0x32",
+      "field": "funct11",
+      "value": "0x021",
+      "mnemonic": "fcvt.h.s",
+      "ext": "Zfhmin",
+      "release": "1.2"
+    }
+  ],
+  "csrs": [
+    {
+      "address": "0x004",
+      "name": "cache_info",
+      "access": "RO",
+      "priv": "U",
+      "ext": "Zcbo",
+      "release": "1.3"
+    },
+    {
+      "address": "0x01C",
+      "name": "nepc",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x01D",
+      "name": "nepsw",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x01E",
+      "name": "ncause",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x01F",
+      "name": "nvbase",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x020",
+      "name": "nscratch",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x021",
+      "name": "trapctl",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Snmi",
+      "release": "1.1"
+    },
+    {
+      "address": "0x022",
+      "name": "prio_thresh",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sirq2",
+      "release": "1.1"
+    },
+    {
+      "address": "0x023",
+      "name": "prio_raise",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sirq2",
+      "release": "1.1"
+    },
+    {
+      "address": "0x024",
+      "name": "ksp_lim",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sstk",
+      "release": "1.1"
+    },
+    {
+      "address": "0x025",
+      "name": "usp_lim",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sstk",
+      "release": "1.1"
+    },
+    {
+      "address": "0x026",
+      "name": "einfo",
+      "access": "RO",
+      "priv": "K",
+      "ext": "Sirq2",
+      "release": "1.1"
+    },
+    {
+      "address": "0x036",
+      "name": "irq_trig",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sirq2",
+      "release": "1.1"
+    },
+    {
+      "address": "0x037",
+      "name": "irq_pol",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sirq2",
+      "release": "1.1"
+    },
+    {
+      "address": "0x058",
+      "name": "cnt_inhibit",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x059",
+      "name": "cnt_uen",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x060",
+      "name": "perfcnt0",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x061",
+      "name": "perfcnt1",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x062",
+      "name": "perfcnt2",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x063",
+      "name": "perfcnt3",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x064",
+      "name": "perfcnt4",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x065",
+      "name": "perfcnt5",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x066",
+      "name": "perfcnt6",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x067",
+      "name": "perfcnt7",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x068",
+      "name": "perfcnth0",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x069",
+      "name": "perfcnth1",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06A",
+      "name": "perfcnth2",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06B",
+      "name": "perfcnth3",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06C",
+      "name": "perfcnth4",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06D",
+      "name": "perfcnth5",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06E",
+      "name": "perfcnth6",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x06F",
+      "name": "perfcnth7",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x070",
+      "name": "perfevt0",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x071",
+      "name": "perfevt1",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x072",
+      "name": "perfevt2",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x073",
+      "name": "perfevt3",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x074",
+      "name": "perfevt4",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x075",
+      "name": "perfevt5",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x076",
+      "name": "perfevt6",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x077",
+      "name": "perfevt7",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Zhpm",
+      "release": "1.1"
+    },
+    {
+      "address": "0x089",
+      "name": "mpu_rnr",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Smpu2",
+      "release": "1.3"
+    },
+    {
+      "address": "0x08A",
+      "name": "mpu_rbase",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Smpu2",
+      "release": "1.3"
+    },
+    {
+      "address": "0x08B",
+      "name": "mpu_rlimit",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Smpu2",
+      "release": "1.3"
+    },
+    {
+      "address": "0x0A3",
+      "name": "dspcsr",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zdsp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B0",
+      "name": "lp_start0",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B1",
+      "name": "lp_end0",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B2",
+      "name": "lp_count0",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B3",
+      "name": "lp_start1",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B4",
+      "name": "lp_end1",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0B5",
+      "name": "lp_count1",
+      "access": "RW",
+      "priv": "U",
+      "ext": "Zlp",
+      "release": "1.2"
+    },
+    {
+      "address": "0x0C0",
+      "name": "ras_status",
+      "access": "RW1C",
+      "priv": "K",
+      "ext": "Sras",
+      "release": "1.3"
+    },
+    {
+      "address": "0x0C1",
+      "name": "ras_addr",
+      "access": "RO",
+      "priv": "K",
+      "ext": "Sras",
+      "release": "1.3"
+    },
+    {
+      "address": "0x0C2",
+      "name": "ras_ctl",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sras",
+      "release": "1.3"
+    },
+    {
+      "address": "0x0C3",
+      "name": "ras_inject",
+      "access": "RW",
+      "priv": "K",
+      "ext": "Sras",
+      "release": "1.3"
+    },
+    {
+      "address": "0x7A4",
+      "name": "tinfo",
+      "access": "RO",
+      "priv": "K",
+      "ext": "Sdbg2",
+      "release": "1.3"
+    }
+  ],
+  "ext_mask_bits": [
+    {
+      "bit": 7,
+      "ext": "Zcond",
+      "requires": [
+        "I"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 8,
+      "ext": "Zadr",
+      "requires": [
+        "I"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 9,
+      "ext": "Zbf",
+      "requires": [
+        "I"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 10,
+      "ext": "Zwfe",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 11,
+      "ext": "Snmi",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 12,
+      "ext": "Sstk",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 13,
+      "ext": "Sirq2",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 14,
+      "ext": "Zhpm",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.1"
+    },
+    {
+      "bit": 15,
+      "ext": "Zdsp",
+      "requires": [
+        "Zfx"
+      ],
+      "release": "1.2"
+    },
+    {
+      "bit": 16,
+      "ext": "Zlp",
+      "requires": [
+        "I"
+      ],
+      "release": "1.2"
+    },
+    {
+      "bit": 17,
+      "ext": "Zldx",
+      "requires": [
+        "I"
+      ],
+      "release": "1.2"
+    },
+    {
+      "bit": 18,
+      "ext": "Zfma",
+      "requires": [
+        "F",
+        "Sirq2"
+      ],
+      "release": "1.2"
+    },
+    {
+      "bit": 19,
+      "ext": "Zfhmin",
+      "requires": [
+        "F",
+        "Sirq2"
+      ],
+      "release": "1.2"
+    },
+    {
+      "bit": 20,
+      "ext": "Zcbo",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 21,
+      "ext": "Zcrc",
+      "requires": [
+        "I"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 22,
+      "ext": "Zkn",
+      "requires": [
+        "I"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 23,
+      "ext": "Smpu2",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 24,
+      "ext": "Sras",
+      "requires": [
+        "Snmi"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 25,
+      "ext": "Sdbg2",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.3"
+    },
+    {
+      "bit": 26,
+      "ext": "Ztrace",
+      "requires": [
+        "SYS"
+      ],
+      "release": "1.3"
+    }
+  ],
+  "exceptions": [
+    {
+      "code": 12,
+      "name": "EXC_STACK_LIMIT",
+      "ext": "Sstk",
+      "release": "1.1"
+    }
+  ],
+  "nmi_codes": [
+    {
+      "code": 0,
+      "name": "NMI_EXT_PIN"
+    },
+    {
+      "code": 1,
+      "name": "NMI_WATCHDOG"
+    },
+    {
+      "code": 2,
+      "name": "NMI_DOUBLE_FAULT"
+    },
+    {
+      "code": 3,
+      "name": "NMI_ECC_UE"
+    },
+    {
+      "code": 4,
+      "name": "NMI_LOCKSTEP"
+    },
+    {
+      "code": 5,
+      "name": "NMI_BUS_FATAL"
+    }
+  ],
+  "psw_bits": [
+    {
+      "bit": 6,
+      "name": "LP_DIRTY",
+      "ext": "Zlp"
+    },
+    {
+      "bit": 7,
+      "name": "TNEST",
+      "ext": "Snmi"
+    },
+    {
+      "bit": 12,
+      "name": "NMI_ACT",
+      "ext": "Snmi"
+    },
+    {
+      "bit": 13,
+      "name": "SEC",
+      "ext": "Ssec"
+    }
+  ],
+  "planned_instruction_count": {
+    "1.1": 11,
+    "1.2": 38,
+    "1.3": 24,
+    "total": 73
+  }
+}

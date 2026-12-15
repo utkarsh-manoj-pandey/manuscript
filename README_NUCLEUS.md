@@ -15,6 +15,7 @@
 6. [FPGA-Agnostic Bus Bridge Contract (Wishbone B4 / AXI4-Lite)](#6-fpga-agnostic-bus-bridge-contract-wishbone-b4--axi4-lite)
 7. [Sipeed Tang Primer 25K (`GW5A-LV25`) Memory, Clocking & Dual-Board HIL](#7-sipeed-tang-primer-25k-gw5a-lv25-memory-clocking--dual-board-hil)
 8. [Cycle-Exact Differential RTL Co-Simulation (`manuscript cosim`)](#8-cycle-exact-differential-rtl-co-simulation-manuscript-cosim)
+9. [ISA Roadmap Impact on Nucleus (`v1.0.1` → `v2.0`)](#9-isa-roadmap-impact-on-nucleus-v101--v20)
 
 ---
 
@@ -215,3 +216,78 @@ python3 -m manuscript sim build/stress.s --commit-log build/golden.jsonl --cover
 # Execute Nucleus Verilator binary producing build/rtl.jsonl
 python3 -m manuscript cosim build/golden.jsonl build/rtl.jsonl
 ```
+
+---
+
+## 9. ISA Roadmap Impact on Nucleus (`v1.0.1` → `v2.0`)
+
+Source: [`docs/ISA_EVOLUTION_ROADMAP.md`](docs/ISA_EVOLUTION_ROADMAP.md) (`MS32-RM-001`) §7, §15, §17. Everything below is **planned**. Nucleus implements an extension only after it reaches *Frozen* status and the golden model and compliance tests for it exist in Manuscript. RTL never leads the spec.
+
+### 9.1 Ground Rules for RTL Implementing Roadmap Extensions
+1. **Parameterised, not forked:** every extension is a SystemVerilog parameter (`parameter bit EXT_ZLP = 1'b0`, …) generated into `ms32_isa_pkg.sv`. `EXT_MASK` is driven from those parameters, so one RTL tree builds every profile.
+2. **Decoder from codegen:** new formats (`RB` `0x06`, `LDX` `0x15`, `LP` `0x1B`, `CMO` `0x29`, `R4` `0x33`) arrive through the regenerated `ms32_decoder_ref.sv`. Disabled extensions decode as illegal, proven by `P_EXT_GATE`.
+3. **Isolated synthesis before merge:** each extension is synthesised alone on `GW5A-LV25` and its LUT4/FF/DSP/Fmax delta is recorded against the roadmap estimate (§9.4). A miss of more than 25% reopens the RFC.
+4. **Zero-divergence cosim** on ≥ 100 fuzzer seeds per extension, using commit-log schema v2 (§9.5).
+
+### 9.2 Pipeline Placement of Planned Features
+
+```text
+  ┌──────────────┐  ┌────────────┐  ┌──────────────────┐  ┌───────────────┐  ┌──────────────────┐
+  │      IF      │  │     ID     │  │        EX        │  │      MEM      │  │        WB        │
+  │ Zlp loop-back│  │ RB/LDX/LP/ │  │ Zcond Zadr Zbf   │  │ Zldx (AGU+ld) │  │ Sstk r2 limit    │
+  │  (LP_END cmp)│  │ CMO/R4 dec │  │ Zdsp SIMD8/sat   │  │ Zcbo CMO FSM  │  │ Snmi/TNEST trap  │
+  │ Smpu2 X/PXN  │  │ einfo gen  │  │ Zcrc Zkn         │  │ Smpu2 R/W/DEV │  │ Sirq2 mode-2 vec │
+  │ Ztrace tap   │  │ P_EXT_GATE │  │ dot16a (DSP×2)   │  │ Sras ECC chk  │  │ tail-chain       │
+  └──────────────┘  └────────────┘  │ mfaccr (EX2)     │  └───────────────┘  │ Zhpm events      │
+                                    │ Zfma (FPU, 4c)   │                     │ Ztrace packets   │
+                                    └──────────────────┘                     └──────────────────┘
+  Side-band: Zwfe EVT + sleep (shared with WFI) · Sdbg2 Debug Module + JTAG DTM (TCK domain) · Sras scrubber
+```
+
+**RTL design notes for the riskiest items:**
+- **`Zlp` (IF):** compare the fetch PC with `lp_end0/1` and choose `lp_start` in the next-PC mux. `IF` keeps a speculative copy of `lp_count` for prediction; `WB` keeps the architectural copy and resynchronises on any flush. An interrupt after the `LP_END` instruction must commit `EPC = lp_start` with the count already decremented. Watch the next-PC critical path. The fallback is a 1-cycle loop-back bubble, which is still cheaper than `addi` + `bne`.
+- **`Sstk` (WB):** compare `rd == 2 && gpr_we` results against `ksp_lim`/`usp_lim`. A failing compare suppresses the write **and the forwarding** of that value (core SVA property), then raises `EXC_STACK_LIMIT` (code 12).
+- **`Snmi`:** NMI arbitration sits above the CLIC in the trap unit. A synchronous exception while `TNEST && DF_EN` redirects to `NVBASE` without touching `EPC`/`ECAUSE`/`ETVAL`. A second NMI while `NMI_ACT` asserts `lockup_o` to `SYSCTRL`.
+- **`Sirq2` tail-chaining:** on `ERET` with an eligible pending IRQ, skip the restore, update `ECAUSE`, and write `KSP <- r2` when returning to User would have swapped. Cosim must produce identical commit records with tail-chaining on and off.
+- **`Zfma`:** the FPR bank needs a 3rd read port; replicate the 32 × 32 distributed RAM (≈ 1 Kbit S-SRAM) instead of building multi-port logic.
+- **`Zwfe`:** `EVT` is set by `sev`, by `evt_i` (wire it to `HIL_LINK` RX-valid and `DMA0` done), by loss of the `LR` reservation, and by `ERET`. It reuses the `WFI` clock-gate path.
+
+### 9.3 Interrupt-Latency Contract
+With `v1.0.1` clarification `C-02`, `div`/`rem`/`fdiv`/`fsqrt` **must be abandonable** on interrupt acceptance (they restart after `ERET`). The divider design in §4 therefore needs a flush input that discards a partial quotient. Published reference bound: **≤ 8 cycles** from IRQ eligibility to the first handler fetch (TCM, mode 1/2), and Nucleus must meet it. `Zhpm` event `0x0A` (`MODE = 1`) measures the real worst case on silicon; in HIL, Board #1 cross-checks it externally to within ±2 cycles.
+
+### 9.4 GW5A-LV25 Resource Budget (Pre-Synthesis Estimates)
+
+| Configuration | LUT4 (est.) | % of 23,040 | DSP | Notes |
+| :--- | ---: | :---: | :---: | :--- |
+| v1.0 core + SoC (current estimate) | 5,800–8,400 | 25–36% | 4–6 | Baseline from §7 |
+| + v1.1 (`MS32-RT27`) | +1,200 | | 0 | `Zhpm` is ≈ half; can be cut to 4 counters |
+| + v1.2 integer (`Zdsp`, `Zlp`, `Zldx`) | +800–1,100 | | 0 | `dot16a` reuses the existing DSP slices |
+| + v1.3 full | +3,800–4,500 | | 0 | Debug Module and trace are the largest items |
+| **Integer, everything through v1.3** | **≈ 15,200** | **≈ 66%** | ≤ 6 | Fits |
+| **Recommended `NUCLEUS_TP25K`** (`EXT_MASK = 0x02B3FFBF`) | **≈ 13,000** | **≈ 57%** | ≤ 6 | Leaves ≈ 10k LUT4 for caches, SDRAM controller, peripherals |
+| `F` + `Zfma` + full v1.3 | > 19,500 | > 85% | ≈ 10 | **Does not fit comfortably**: choose a reduced v1.3 set or a larger device |
+
+### 9.5 Commit-Log Schema v2 (Cosim)
+Planned additions to the JSONL format in §8, so new architectural state can be compared cycle by cycle:
+
+```json
+{"schema": "ms32-commit/2", "isa_id": 1297285392, "ext_mask": 45350847}
+{"cycle": 1042, "pc": 268435712, "word": 1812267024, "rd": 0, "rd_val": 0,
+ "csr_w": [[176, 268435716], [177, 268435776], [178, 16]],
+ "lp_back": false, "nmi": false, "trap": false, "trap_cause": 0, "trap_tval": 0}
+```
+(The header values in the example are `0x4D530110` (v1.1.0) and `0x02B3FFBF`; the record is `lp.setup 0, t0, <+16 words>` = `0x6C050010` at `0x10000100` with `t0 = 16`, writing `lp_start0`/`lp_end0`/`lp_count0`.) `csr_w` lists every CSR the instruction wrote, `lp_back` flags a hardware loop-back after this instruction, and `nmi` marks NMI entry records. `frd`/`frd_val` carry FP register writes.
+
+### 9.6 New Formal Properties to Prove (SymbiYosys)
+`P_RB_POSLEN`, `P_RB_FSRI_ZERO`, `P_LP_NO_GPR_WE`, `P_LP_EMPTY_BODY`, `P_CMO_NO_GPR_WE`, `P_CMO_RSVD`, `P_R4_RM`, `P_R4_FPU`, `P_LDX_RSVD`, `P_SYS_SUBOP`, `P_EXT_GATE`, `P_SLICE_INVARIANT` (definitions in roadmap §17.2), plus core-level properties: no forwarding of a stack-limit-suppressed `r2` write; `TNEST` set on every trap entry; `EPC` stable across NMI; at most one `Zlp` loop-back per retired instruction.
+
+### 9.7 Roadmap-Driven Nucleus Milestones
+
+| Milestone | Depends On | Deliverable |
+| :--- | :--- | :--- |
+| `B.2+` divider abort | `v1.0.1` `C-02` | Abandonable divider + latency SVA |
+| `B.8` RTOS & safety core | `v1.1` frozen | `Snmi`, `Sstk`, `Sirq2`, `Zwfe`, `Zhpm` (4 counters), `Zcond`/`Zadr`/`Zbf` |
+| `B.9` DSP core | `v1.2` frozen | `Zlp` in IF, `Zdsp`, `Zldx`; FIR/FFT benchmark on silicon |
+| `B.10` Memory/debug | `v1.3` frozen | `Zcbo` with I/D caches for SDRAM/XIP, `Smpu2`, JTAG Debug Module + OpenOCD bring-up, `Ztrace` → `HIL_LINK` |
+| `B.11` v2.0 evaluation | Silicon data | Context-stacking prototype; AMP dual-core on one GW5A |
+

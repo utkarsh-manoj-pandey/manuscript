@@ -16,6 +16,7 @@
 7. [Glitch-Free 64-Bit `TIMECMP` Tickless Idle (`WFI`)](#7-glitch-free-64-bit-timecmp-tickless-idle-wfi)
 8. [Per-Task 8-Region Hardware MPU Sandbox & Fault Containment](#8-per-task-8-region-hardware-mpu-sandbox--fault-containment)
 9. [Atomic Synchronization (`LR.W`/`SC.W`/`AMO*`) & Dual-Board `HIL_LINK` IPC](#9-atomic-synchronization-lrwscwamo--dual-board-hil_link-ipc)
+10. [ISA Roadmap Impact on Plasma (`v1.0.1` → `v2.0`)](#10-isa-roadmap-impact-on-plasma-v101--v20)
 
 ---
 
@@ -188,6 +189,8 @@ For cores implementing the optional `F` extension (`EXT_MASK[6] == 1`):
 3. The first time a task executes any `F` instruction (`flw`/`fadd.s`/etc.), hardware raises `EXC_ILLEGAL_INSTR` (`code = 2`).
 4. Plasma's trap handler checks opcode `[31:26] ∈ {0x30, 0x31, 0x32}`, temporarily enables `PSW.FPU_EN = 1`, saves `f0`–`f31` + `FCSR` to `g_fpu_owner_tcb`, restores `tp`'s FP state, updates `g_fpu_owner_tcb = tp`, sets `EPSW.FPU_EN = 1`, and returns via `ERET` to re-execute the faulting FPU instruction transparently.
 
+> **Forward-compatibility warning:** the opcode check above is correct for `v1.0.0` only. The ISA roadmap adds FP instructions in opcodes `0x15` (`flwx`, `Zldx`) and `0x33` (`fmadd.s`…, `Zfma`). On cores with `Sirq2` (`v1.1`), the handler MUST instead test the `einfo` CSR (`0x026`) for sub-cause `1` (FPU disabled). See [§10.4](#104-lazy-fpu-detection-via-einfo).
+
 ---
 
 ## 6. O(1) `CLZ` Bitmap Scheduler, `IRQ_SW` Yield & `PRIO_THRESH` Nesting
@@ -257,3 +260,111 @@ static inline void plasma_spin_unlock(plasma_spinlock_t *lk) {
 ```
 
 For dual-board (`2 × Tang Primer 25K`) cluster IPC, Plasma's `hil_ipc` driver writes 32-bit frames to `MS32_HIL_TX_ADDR` (`0xF0008000`) and handles inbound frames inside `plasma_irq7_hil_link` (`IRQ7`), verified in [`examples/dual_board_hil_pingpong.s`](examples/dual_board_hil_pingpong.s).
+
+---
+
+## 10. ISA Roadmap Impact on Plasma (`v1.0.1` → `v2.0`)
+
+Source: [`docs/ISA_EVOLUTION_ROADMAP.md`](docs/ISA_EVOLUTION_ROADMAP.md) (`MS32-RM-001`) §8–§11 and §16. All features below are **planned** ISA extensions. Plasma adopts each one only once it is ratified and `gen-headers` emits its CSRs, enums and intrinsics. Until then, the `v1.0.0` code in §1–§9 remains the reference.
+
+### 10.1 Build-Time Profiles & Boot-Time Check
+Plasma selects ISA features with `PLASMA_MS32_MARCH` (e.g. `MS32-RT27`) at build time, so hot paths never dispatch at runtime. At boot, `plasma_arch_init()` verifies that the hardware provides what the build assumes:
+
+```c
+void plasma_arch_check_isa(void) {
+    uint32_t have = ms32_csrr(MS32_CSR_EXT_MASK);
+    uint32_t need = PLASMA_MS32_REQUIRED_EXT_MASK;      /* generated from PLASMA_MS32_MARCH */
+    if ((need & ~have) != 0u) {
+        plasma_early_panic_missing_ext(need & ~have);   /* prints extension names, then HALT */
+    }
+}
+```
+
+| Plasma Build | `EXT_MASK` | Release |
+| :--- | :---: | :---: |
+| `MS32IMAB_Zfx` (today) | `0x0000003F` | v1.0 |
+| `MS32-RT27` (default from v1.1) | `0x00007FBF` | v1.1 |
+| `NUCLEUS_TP25K` (Tang Primer 25K hardware) | `0x02B3FFBF` | v1.3 |
+
+### 10.2 One-Instruction Critical Sections (`Sirq2`)
+```c
+static inline uint32_t plasma_crit_enter(void) {          /* raise to the ceiling, never lower */
+    uint32_t old;
+    __asm__ volatile ("csrrwi %0, prio_raise, %1" : "=r"(old) : "i"(PLASMA_KERNEL_PRIO_CEILING) : "memory");
+    return old;
+}
+static inline void plasma_crit_exit(uint32_t old) {
+    __asm__ volatile ("csrw prio_thresh, %0" :: "r"(old) : "memory");
+}
+```
+This replaces the 4-instruction `PSW` read-modify-write, and nested critical sections work automatically because `prio_raise` never lowers the threshold.
+
+### 10.3 Stack Overflow Trapping (`Sstk`)
+- `usp_lim` lives in the TCB (`tcb->ustack_limit | 1`) and is written with one `csrw usp_lim` in `plasma_select_next_tcb`. **The 144-byte frame does not grow.**
+- Each kernel stack sets `ksp_lim` at boot. A kernel stack overflow inside a trap prologue becomes `NMI_DOUBLE_FAULT` (aux = 12) instead of silent corruption.
+- `EXC_STACK_LIMIT` (code 12) handler: `ETVAL` holds the attempted `sp`; Plasma kills or restarts the task, the same way it handles an MPU fault. MPU region 4 (task stack) becomes free for other uses.
+
+### 10.4 Lazy-FPU Detection via `einfo`
+```asm
+plasma_sync_trap_dispatch:
+    csrr    t0, ecause
+    li      t1, 2                      ; EXC_ILLEGAL_INSTR
+    bne     t0, t1, 1f
+    csrr    t0, einfo
+    li      t1, 1                      ; einfo 1 = FPU disabled (any FP opcode, present or future)
+    beq     t0, t1, plasma_fpu_lazy_switch
+1:  ...
+```
+
+### 10.5 Watchdog NMI & Double-Fault Containment (`Snmi`)
+```asm
+plasma_nmi_entry:                      ; NVBASE points here; no AUTO_SP swap on NMI
+    csrrw   sp, nscratch, sp           ; switch to the dedicated NMI stack
+    ; ... save GPRs, then record NCAUSE, NEPC, and the *preserved* EPC/ECAUSE/ETVAL
+    ;     to the reset-surviving crash log in SYSCTRL scratch / Flash
+    ; NMI_WATCHDOG     → dump + controlled reset
+    ; NMI_DOUBLE_FAULT → dump (NCAUSE[31:16] = original exception) + reset
+    ; NMI_ECC_UE       → enter safe state (Sras)
+    eretn                              ; only for recoverable NMIs
+```
+The trap prologue executes `csrci trapctl, 1` (clear `TNEST`) right after saving `EPC`/`EPSW`. Once every entry path does this, the boot code sets `trapctl.DF_EN = 1`.
+
+### 10.6 Measured Timing Evidence (`Zhpm`)
+```c
+void plasma_timing_monitor_init(void) {
+    ms32_csrw(MS32_CSR_PERFEVT0, MS32_EVT_IRQ_LATENCY  | MS32_EVT_K | MS32_EVT_U | MS32_EVT_MODE_MAX);
+    ms32_csrw(MS32_CSR_PERFEVT1, MS32_EVT_MASKED_WINDOW | MS32_EVT_K | MS32_EVT_MODE_MAX);
+    ms32_csrw(MS32_CSR_PERFEVT2, MS32_EVT_SLEEP_CYCLES | MS32_EVT_K);
+}
+/* plasma_stats: worst-case IRQ latency = perfcnt0, longest critical section = perfcnt1 (cycles) */
+```
+These high-water marks are the evidence for the RTOS timing claims. In HIL runs, Board #1 cross-checks them externally.
+
+### 10.7 Other Adoptions
+
+| Extension | Plasma Change |
+| :--- | :--- |
+| `C-01` (v1.0.1) | Idle: `csrci psw, IE` → check run-queue → `wfi` → `csrsi psw, IE` (race-free by spec) |
+| `Zwfe` | `plasma_spin_lock` waits with `lr.w` + `wfe` instead of busy polling; `HIL_LINK` mailbox waits use `wfe` (woken by `evt_i`) |
+| `Zcond` / `Zadr` / `Zbf` | Branch-free ready-bitmap updates; `sh2add` ready-list indexing; `bfins` in drivers for MMIO field writes |
+| `Sirq2` edge IRQs | GPIO/external sensor lines configured edge-triggered via `irq_trig`/`irq_pol` |
+| `Zdsp` | `dspcsr` saved in `MS32_CTX_PAD` (frame offset 140); the frame stays 144 B |
+| `Zlp` | If `EPSW.LP_DIRTY`, save `lp_start0`…`lp_count1` (24 B) to the TCB extension area; restore only for tasks that use loops |
+| `Zcbo` | `plasma_dma_sync_for_device(buf, len)` = `cbo.clean` range; `plasma_dma_sync_for_cpu(buf, len)` = `cbo.inval` range; module loader cleans + `fence.i` |
+| `Zcrc` | Stage-1 loader verifies `MS32X` image CRC32 with `crc32.w` (≈ 3 cycles/word with `Zlp`); `HIL_LINK` IPC frames carry `crc32c` |
+| `Smpu2` | 16-region allocator; user regions marked `PXN` so the kernel can never execute user-writable memory |
+| `Sras` | Health task polls `ras_status`, exports CE counts, escalates UE through NMI |
+| `Sdbg2` | Live kernel-object inspection over JTAG system-bus access, without halting the scheduler |
+| `Shcs` (v2.0) | ISRs become plain C functions; `trap_entry.s` handles only synchronous traps; IRQ entry cost becomes a hardware constant |
+| `Smp` (v2.0) | AMP first: two Plasma instances on one FPGA using the existing `HIL_LINK` IPC protocol over shared memory; SMP scheduler later |
+
+### 10.8 Context-Frame Evolution
+
+| ISA Version | Trap Frame | Lazily Saved Per-TCB Areas |
+| :--- | :--- | :--- |
+| v1.0 | 144 B (word 35 = pad) | FPU: `f0`–`f31` + `FCSR` (132 B) |
+| v1.1 | **144 B (unchanged)** | — (`usp_lim` kept in the TCB) |
+| v1.2 | **144 B (unchanged)**; word 35 = `dspcsr` | Loop state 24 B when `LP_DIRTY` |
+| v1.3 | 144 B | — |
+| v2.0 (`Shcs`) | 80 B hardware-stacked + 64 B software-saved | unchanged |
+
